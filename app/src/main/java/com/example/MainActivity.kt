@@ -16,6 +16,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,18 +32,20 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -191,6 +194,30 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by mainViewModel.settings.collectAsStateWithLifecycle()
 
+            LaunchedEffect(settings.isDarkMode, isOnVideoPlayerScreen) {
+                val darkIcons = !settings.isDarkMode && !isOnVideoPlayerScreen
+                val barStyle = if (darkIcons) {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                } else {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                }
+                val navStyle = if (settings.isDarkMode) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = navStyle
+                )
+            }
+
             LaunchedEffect(settings.screenCaptureProtectionEnabled) {
                 if (settings.screenCaptureProtectionEnabled) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -271,6 +298,7 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FirstPlayRoot(
     mainViewModel: MainViewModel,
@@ -642,9 +670,11 @@ private fun FirstPlayRoot(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(
-                    bottom = if (onMainTabRoute && !useNavigationRail) 88.dp else 0.dp
-                )
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+                    .padding(
+                        bottom = if (onMainTabRoute && !useNavigationRail) 88.dp else 0.dp
+                    )
             )
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
@@ -1018,7 +1048,7 @@ private fun FirstPlayRoot(
                     ),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
+                        .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                         .padding(
                             end = 18.dp,
                             bottom = if (useNavigationRail) 20.dp else 94.dp
@@ -1068,7 +1098,7 @@ private fun FirstPlayRoot(
                     extColors = extColors,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
+                        .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                 )
             }
@@ -1095,7 +1125,7 @@ private fun FirstPlayRoot(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .navigationBarsPadding()
+                        .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                         .padding(start = 16.dp, bottom = if (useNavigationRail) 20.dp else 96.dp)
                 )
             }

@@ -137,4 +137,40 @@ class PlayerControlsAndDownloadTest {
         val safeUris = com.example.security.UriSecurityValidator.extractSharedMediaUrisFromIntent(context, mediaShareIntent)
         assertEquals(listOf(validContentUri), safeUris)
     }
+
+    @Test
+    fun `youtube captured url sanitization preserves sparams-signed keys and pot token`() {
+        val raw = "https://rr1---sn.googlevideo.com/videoplayback?itag=18&sparams=expire,ei,ip,id,itag,srfvp&srfvp=1&ump=1&rn=5&rbuf=0&range=0-65535&pot=LIVE_PO_TOKEN_123"
+        val cleaned = com.example.downloader.MediaDownloadManager.sanitizeCapturedMediaUrl(raw)
+        org.junit.Assert.assertTrue(cleaned.contains("srfvp=1"))
+        org.junit.Assert.assertTrue(cleaned.contains("pot=LIVE_PO_TOKEN_123"))
+        org.junit.Assert.assertFalse(cleaned.contains("ump=1"))
+        org.junit.Assert.assertFalse(cleaned.contains("rn=5"))
+        org.junit.Assert.assertFalse(cleaned.contains("range="))
+    }
+
+    @Test
+    fun `downloader and browser screens render header cleanly with top insets`() {
+        composeRule.setContent {
+            FirstPlayTheme(themeColorKey = "emerald", darkTheme = false) {
+                com.example.ui.screens.DownloaderScreen(
+                    downloads = emptyList(),
+                    isInspecting = false,
+                    inspectionResult = null,
+                    inspectError = null,
+                    onInspectLink = {},
+                    onDismissInspection = {},
+                    onResolveDetectedStreams = { _, _, _ -> },
+                    onStartDownload = { _, _ -> },
+                    onCancelDownload = {},
+                    onRetryDownload = {},
+                    onRemoveDownload = {},
+                    onPlayDownloaded = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("downloader_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Media Downloader").assertIsDisplayed()
+    }
 }

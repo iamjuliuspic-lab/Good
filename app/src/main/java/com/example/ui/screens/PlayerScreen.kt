@@ -272,14 +272,19 @@ fun PlayerScreen(
         onDispose { }
     }
 
+    val restoreSystemBarsNow: () -> Unit = {
+        activity?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            activity?.window?.let { window ->
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                WindowCompat.getInsetsController(window, view)
-                    .show(WindowInsetsCompat.Type.systemBars())
-            }
+            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            restoreSystemBarsNow()
         }
     }
 
@@ -298,8 +303,10 @@ fun PlayerScreen(
     BackHandler {
         when {
             uiState.isKidsLocked -> { /* Locked */ }
-            !isFullscreen -> onBack()
-            else -> onBack()
+            else -> {
+                restoreSystemBarsNow()
+                onBack()
+            }
         }
     }
 
@@ -342,6 +349,7 @@ fun PlayerScreen(
 
     val handleFloatingOverlayAction: () -> Unit = {
         hudInteractionTick++
+        restoreSystemBarsNow()
         onEnterFloatingOverlay()
     }
 
