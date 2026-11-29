@@ -36,7 +36,7 @@ data class AppSettingsState(
     val defaultAspectRatio: AspectRatioMode = AspectRatioMode.FIT,
     val backgroundAudioEnabled: Boolean = true,
     val autoPlayNext: Boolean = true,
-    val screenCaptureProtectionEnabled: Boolean = true,
+    val screenCaptureProtectionEnabled: Boolean = false,
     val restrictSensitiveOnRooted: Boolean = true,
     val strictEnvironmentLock: Boolean = false,
     val subtitleFontSizeSp: Int = 18,
@@ -152,7 +152,7 @@ class SecurePreferencesManager(context: Context) {
         val voProviderName = sharedPreferences.getString(KEY_VO_PROVIDER, VoiceOverProvider.OFFLINE_ENGINE.name)
         val voProvider = VoiceOverProvider.entries.firstOrNull { it.name == voProviderName }
             ?: VoiceOverProvider.OFFLINE_ENGINE
-        val defaultFlagSecure = !DeviceSecurityChecker.isEmulatorEnvironment()
+        val defaultFlagSecure = false
         return AppSettingsState(
             localProfileId = sharedPreferences.getString(KEY_PROFILE_ID, "") ?: "",
             languageTag = sharedPreferences.getString(KEY_LANGUAGE, "en") ?: "en",

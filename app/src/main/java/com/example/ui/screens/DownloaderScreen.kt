@@ -662,10 +662,11 @@ private fun InAppWebDetectorDialog(
                                         request: WebResourceRequest?
                                     ): WebResourceResponse? {
                                         val reqUrl = request?.url?.toString() ?: return null
-                                        if (MediaDownloadManager.isLikelyMediaNetworkUrl(reqUrl)) {
+                                        val cleanUrl = MediaDownloadManager.sanitizeCapturedMediaUrl(reqUrl)
+                                        if (MediaDownloadManager.isLikelyMediaNetworkUrl(cleanUrl)) {
                                             post {
-                                                if (!capturedUrls.contains(reqUrl)) {
-                                                    capturedUrls.add(reqUrl)
+                                                if (!capturedUrls.contains(cleanUrl)) {
+                                                    capturedUrls.add(cleanUrl)
                                                 }
                                             }
                                         }

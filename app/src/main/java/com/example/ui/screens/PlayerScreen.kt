@@ -94,6 +94,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -317,6 +318,8 @@ fun PlayerScreen(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
+                        isClickable = false
+                        isFocusable = false
                         layoutParams = FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
@@ -345,49 +348,57 @@ fun PlayerScreen(
 
             // Gesture Overlay (tap, double-tap seek, 2x long-press, drag volume/brightness/scrub, pinch zoom)
             if (!uiState.isKidsLocked && !isInPictureInPicture) {
+                val latestPosMs by rememberUpdatedState(uiState.currentPositionMs)
+                val latestDurationMs by rememberUpdatedState(uiState.durationMs)
+                val latestPlaybackSpeed by rememberUpdatedState(uiState.playbackSpeed)
+                val latestOnSeekBy by rememberUpdatedState(onSeekBy)
+                val latestOnSeekTo by rememberUpdatedState(onSeekTo)
+                val latestOnTogglePlayPause by rememberUpdatedState(onTogglePlayPause)
+                val latestOnSetSpeed by rememberUpdatedState(onSetSpeed)
+
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(uiState.currentPositionMs, uiState.durationMs, uiState.playbackSpeed) {
+                        .pointerInput(Unit) {
                             detectTapGestures(
                                 onTap = { controlsVisible = !controlsVisible },
                                 onDoubleTap = { tapOffset ->
                                     val width = containerSize.width.toFloat().coerceAtLeast(1f)
                                     when {
                                         tapOffset.x < width * 0.35f -> {
-                                            onSeekBy(-10_000L)
+                                            latestOnSeekBy(-10_000L)
                                             gestureHudLabel = "-10s"
                                         }
                                         tapOffset.x > width * 0.65f -> {
-                                            onSeekBy(10_000L)
+                                            latestOnSeekBy(10_000L)
                                             gestureHudLabel = "+10s"
                                         }
-                                        else -> onTogglePlayPause()
+                                        else -> latestOnTogglePlayPause()
                                     }
                                 },
                                 onLongPress = {
-                                    speedBeforeBoost = uiState.playbackSpeed
+                                    speedBeforeBoost = latestPlaybackSpeed
                                     isSpeedBoostActive = true
-                                    onSetSpeed(2.0f)
+                                    latestOnSetSpeed(2.0f)
                                     gestureHudLabel = "2.0x >>"
                                 },
                                 onPress = {
                                     tryAwaitRelease()
                                     if (isSpeedBoostActive) {
                                         isSpeedBoostActive = false
-                                        onSetSpeed(speedBeforeBoost)
+                                        latestOnSetSpeed(speedBeforeBoost)
                                         gestureHudLabel = null
                                     }
                                 }
                             )
                         }
-                        .pointerInput(uiState.durationMs) {
+                        .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
                                 var dragMode = 0
                                 var accumDx = 0f
                                 var accumDy = 0f
-                                val startPos = uiState.currentPositionMs
+                                val startPos = latestPosMs
                                 val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                                 val startVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
                                 val startBright = activity?.window?.attributes?.screenBrightness
@@ -427,7 +438,7 @@ fun PlayerScreen(
                                             1 -> {
                                                 val width = containerSize.width.toFloat().coerceAtLeast(1f)
                                                 val deltaMs = ((accumDx / width) * 90_000f).toLong()
-                                                val dur = uiState.durationMs.coerceAtLeast(0L)
+                                                val dur = latestDurationMs.coerceAtLeast(0L)
                                                 val target = if (dur > 0L) (startPos + deltaMs).coerceIn(0L, dur)
                                                 else (startPos + deltaMs).coerceAtLeast(0L)
                                                 scrubPreviewMs = target
@@ -464,7 +475,7 @@ fun PlayerScreen(
                                 } while (event.changes.any { it.pressed })
 
                                 scrubPreviewMs?.let { target ->
-                                    onSeekTo(target)
+                                    latestOnSeekTo(target)
                                     scrubPreviewMs = null
                                 }
                             }
