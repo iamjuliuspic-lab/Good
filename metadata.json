@@ -1,0 +1,6 @@
+{
+  "name": "FirstPlay",
+  "description": "FirstPlay is a privacy-first offline video player with hardware-accelerated playback, gesture controls, encrypted local storage, and zero network permissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

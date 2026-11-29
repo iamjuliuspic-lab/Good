@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FirstPlay</string>
+    <string name="tagline_offline_encrypted">مشغل فيديو وصوت عالي الدقة</string>
+
+    <!-- 3-Tab Navigation -->
+    <string name="tab_video">فيديو</string>
+    <string name="tab_audio">صوتيات</string>
+    <string name="tab_download">تنزيل</string>
+    <string name="nav_home">فيديو</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="resume_last_played_cd">متابعة آخر ملف تم تشغيله</string>
+    <string name="no_media_to_resume">لا يوجد فيديو أو صوت حديث للاستئناف.</string>
+
+    <!-- Actions & Common -->
+    <string name="action_pick_video">فتح فيديو</string>
+    <string name="action_pick_audio">فتح صوت</string>
+    <string name="action_add_folder">إضافة مجلد</string>
+    <string name="action_play">تشغيل</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">متابعة</string>
+    <string name="action_search_hint">ابحث في الفيديوهات والصوتيات والمجلدات…</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_create">إنشاء</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_done">تم</string>
+    <string name="action_share_playlist">مشاركة الملخص</string>
+    <string name="action_dismiss">إغلاق</string>
+    <string name="action_inspect">فحص</string>
+
+    <!-- Browser Header & Menus -->
+    <string name="header_video_count">%1$d فيديو</string>
+    <string name="header_audio_count">%1$d ملف صوتي</string>
+    <string name="folder_audio_count">%1$d مقاطع</string>
+    <string name="menu_themes">السمات والوضع الداكن</string>
+    <string name="menu_library_vault">المفضلة والقوائم والسجل</string>
+    <string name="menu_file_sharing">مشاركة الملفات (Wi-Fi / QR)</string>
+    <string name="menu_rescan_media">فحص وسائط الجهاز</string>
+
+    <!-- Sort Options -->
+    <string name="sort_name_az">الاسم (أ–ي)</string>
+    <string name="sort_name_za">الاسم (ي–أ)</string>
+    <string name="sort_date_newest">التاريخ (الأحدث أولاً)</string>
+    <string name="sort_date_oldest">التاريخ (الأقدم أولاً)</string>
+    <string name="sort_size_largest">الحجم (الأكبر أولاً)</string>
+    <string name="sort_duration_longest">المدة (الأطول أولاً)</string>
+
+    <!-- Theme Sheet -->
+    <string name="theme_sheet_title">السمات والمظهر</string>
+    <string name="theme_dark_mode_title">الوضع الداكن</string>
+    <string name="theme_dark_mode_desc">توحيد الأسطح الداكنة عبر كافة الشاشات</string>
+    <string name="theme_color_swatches">ألوان الشريط العلوي</string>
+    <string name="theme_open_picker_btn">اختر سمة الألوان</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_media_prompt_desc">اسمح بالوصول للوسائط لتحميل الفيديوهات والصوتيات من جهازك تلقائياً.</string>
+    <string name="permission_media_allow_btn">السماح بالوصول للوسائط</string>
+    <string name="home_continue_watching">متابعة المشاهدة</string>
+    <string name="home_empty_title">لا توجد فيديوهات بعد</string>
+    <string name="home_empty_subtitle">اسمح بالوصول للوسائط أو افتح ملفات MP4 و MKV و AVI و WebM من القائمة العلوية.</string>
+    <string name="audio_empty_title">لا توجد صوتيات بعد</string>
+    <string name="audio_empty_subtitle">اسمح بالوصول للوسائط أو افتح ملفات MP3 و M4A و FLAC و WAV من القائمة العلوية.</string>
+    <string name="home_folder_videos_count">%1$d فيديو</string>
+    <string name="home_folder_empty">لم يتم العثور على فيديوهات في هذا المجلد.</string>
+    <string name="audio_folder_empty">لم يتم العثور على ملفات صوتية في هذا المجلد.</string>
+    <string name="home_no_search_results">لا توجد وسائط محلية تطابق \"%1$s\".</string>
+
+    <!-- Video & Audio Player -->
+    <string name="player_locked_badge">قفل الأطفال مفعّل</string>
+    <string name="player_unlock_hint">اضغط مطولاً لفتح القفل</string>
+    <string name="player_lock_screen">قفل الأطفال</string>
+    <string name="player_pip">صورة داخل صورة</string>
+    <string name="player_fullscreen_toggle">تبديل ملء الشاشة</string>
+    <string name="player_prev">السابق</string>
+    <string name="player_next">التالي</string>
+    <string name="player_up_next">التالي في القائمة</string>
+    <string name="player_background_audio">الصوت في الخلفية</string>
+    <string name="player_aspect_fit">ملاءمة</string>
+    <string name="player_aspect_fill">ملء</string>
+    <string name="player_aspect_crop">قص</string>
+    <string name="player_aspect_original">الأصلي</string>
+    <string name="player_speed_label">%1$sx</string>
+    <string name="player_ab_set_a">تحديد A</string>
+    <string name="player_ab_set_b">تحديد B</string>
+    <string name="player_ab_clear">تكرار A-B</string>
+    <string name="player_brightness">السطوع %1$d%%</string>
+    <string name="player_volume">مستوى الصوت %1$d%%</string>
+    <string name="player_zoom_label">تكبير %1$.1fx</string>
+    <string name="player_tracks_title">الترجمة والمسارات الصوتية</string>
+    <string name="player_load_subtitle">تحميل ملف SRT / VTT</string>
+    <string name="player_subtitle_none">لم يتم تحميل ترجمة خارجية</string>
+    <string name="player_subtitle_offset">إزاحة التوقيت: %1$d مللي ثانية</string>
+    <string name="player_subtitle_size">حجم الخط: %1$d sp</string>
+    <string name="player_subtitle_bg">عتامة الخلفية: %1$d%%</string>
+    <string name="player_subtitle_color">لون النص</string>
+    <string name="player_embedded_audio">المسارات الصوتية المدمجة</string>
+    <string name="player_embedded_subtitles">الترجمات المدمجة</string>
+    <string name="player_no_embedded_tracks">لا توجد مسارات مدمجة</string>
+    <string name="player_invalid_uri">تم حظر رابط ملف غير آمن أو غير مدعوم.</string>
+    <string name="player_rotate">تدوير</string>
+    <string name="player_equalizer_title">معادل الصوت</string>
+
+    <!-- Audio Player Specific -->
+    <string name="audio_bg_ready">تشغيل بالخلفية</string>
+    <string name="audio_shuffle">خلط</string>
+    <string name="audio_repeat">تكرار</string>
+    <string name="audio_tab_lyrics">الكلمات</string>
+    <string name="audio_tab_queue">قائمة الانتظار</string>
+    <string name="audio_no_lyrics">لا توجد كلمات محفوظة لهذا المقطع.</string>
+    <string name="audio_add_lyrics_btn">إضافة كلمات</string>
+    <string name="audio_edit_lyrics">تعديل الكلمات</string>
+    <string name="audio_lyrics_hint">أدخل كلمات الأغنية هنا…</string>
+
+    <!-- Voice-Over Translation -->
+    <string name="voice_over_title">الترجمة الصوتية</string>
+    <string name="voice_over_subtitle">قراءة الترجمة بصوت مسموع باللغة المختارة</string>
+    <string name="voice_over_language_label">اللغة</string>
+    <string name="voice_over_provider_label">مزود الترجمة</string>
+    <string name="voice_over_provider_offline">محرك غير متصل</string>
+    <string name="voice_over_provider_google">ترجمة جوجل (عبر الإنترنت)</string>
+    <string name="voice_over_voice_label">الصوت</string>
+    <string name="voice_over_voice_system">النظام</string>
+    <string name="voice_over_original_volume">مستوى الصوت الأصلي</string>
+    <string name="voice_over_translation_volume">مستوى صوت الترجمة</string>
+    <string name="voice_over_speech_rate">أقصى سرعة كلام</string>
+    <string name="voice_over_test_btn">اختبار الصوت</string>
+    <string name="voice_over_sample_text">مرحباً بك في مشغل FirstPlay.</string>
+    <string name="voice_over_online_consent_title">اتصال مؤقت للترجمة</string>
+    <string name="voice_over_online_consent_body">يعمل FirstPlay بدون إنترنت في الخلفية. هل تسمح بالاتصال المؤقت فقط لترجمة نصوص الترجمة؟</string>
+    <string name="voice_over_online_consent_allow">السماح مؤقتاً</string>
+
+    <!-- Library Screen -->
+    <string name="library_tab_favorites">المفضلة</string>
+    <string name="library_tab_playlists">قوائم التشغيل</string>
+    <string name="library_tab_history">السجل</string>
+    <string name="library_empty_favorites">لا توجد عناصر مفضلة بعد.</string>
+    <string name="library_empty_playlists">لا توجد قوائم تشغيل بعد.</string>
+    <string name="library_empty_history">سجل المشاهدة المشفّر فارغ.</string>
+    <string name="library_new_playlist">قائمة جديدة</string>
+    <string name="library_playlist_name_hint">اسم قائمة التشغيل</string>
+    <string name="library_add_to_playlist">إضافة إلى قائمة</string>
+    <string name="library_clear_history">مسح السجل</string>
+    <string name="library_playlist_count">%1$d عناصر</string>
+    <string name="library_last_played">شوهد %1$s</string>
+    <string name="library_favorite_toggle">تبديل المفضلة</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_section_language">اللغة والمنطقة</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_bn">বাংলা</string>
+
+    <string name="settings_section_profile">الملف الشخصي المحلي</string>
+    <string name="settings_profile_id_label">معرّف الملف المحلي</string>
+    <string name="settings_profile_id_placeholder">أدخل معرّف ملفك المحلي</string>
+    <string name="settings_profile_id_helper">يُحفظ مشفّراً على الجهاز فقط ولا يُرسل أبداً.</string>
+
+    <string name="settings_section_playback">تفضيلات التشغيل</string>
+    <string name="settings_default_speed">سرعة التشغيل الافتراضية</string>
+    <string name="settings_default_aspect">نسبة العرض الافتراضية</string>
+    <string name="settings_bg_audio_title">تشغيل الصوت في الخلفية</string>
+    <string name="settings_bg_audio_desc">استمرار تشغيل الصوت عند مغادرة المشغّل</string>
+    <string name="settings_autoplay_title">تشغيل التالي تلقائياً</string>
+    <string name="settings_autoplay_desc">الانتقال تلقائياً إلى العنصر التالي</string>
+
+    <string name="settings_section_security">الأمان وتحصين الخصوصية</string>
+    <string name="settings_flag_secure_title">منع التقاط الشاشة</string>
+    <string name="settings_flag_secure_desc">تفعيل FLAG_SECURE لمنع لقطات الشاشة</string>
+    <string name="settings_root_restrict_title">تقييد الميزات مع الروت</string>
+    <string name="settings_root_restrict_desc">قفل تعديل الملف والسجل على الأجهزة المكسورة الحماية</string>
+    <string name="settings_strict_env_title">قفل البيئة الصارم</string>
+    <string name="settings_strict_env_desc">تقييد عمليات التخزين داخل المحاكيات</string>
+
+    <string name="security_status_title">سلامة الجهاز وحالة الخزنة</string>
+    <string name="security_root_detected">تم اكتشاف روت</string>
+    <string name="security_root_clean">لم يتم اكتشاف روت</string>
+    <string name="security_emulator_detected">تم اكتشاف محاكي</string>
+    <string name="security_emulator_clean">جهاز فعلي موثّق</string>
+    <string name="security_db_encrypted">تشفير SQLCipher AES-256 ومخزن مفاتيح أندرويد نشط</string>
+    <string name="security_offline_first_mode">خزنة أوفلاين أولاً • صفر اتصالات في الخلفية</string>
+    <string name="security_banner_rooted">تنبيه أمني: تم اكتشاف روت على الجهاز.</string>
+    <string name="security_banner_emulator">تنبيه أمني: يعمل التطبيق داخل محاكي.</string>
+    <string name="security_restricted_toast">تم تقييد الإجراء وفق سياسة سلامة الجهاز.</string>
+    <string name="security_strict_locked_title">الخزنة المحمية مقفلة</string>
+    <string name="security_strict_locked_desc">قفل البيئة الصارم مفعّل في هذه البيئة.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_back">رجوع</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_more_options">خيارات إضافية</string>
+    <string name="cd_video_thumbnail">صورة مصغرة</string>
+    <string name="cd_folder_icon">مجلد</string>
+    <string name="cd_toggle_folders">تبديل عرض المجلدات أو الكل</string>
+    <string name="cd_toggle_grid">تبديل القائمة أو الشبكة</string>
+    <string name="cd_sort">ترتيب الوسائط</string>
+
+    <!-- Link Downloader Tab -->
+    <string name="download_header_title">تنزيل الوسائط</string>
+    <string name="download_header_subtitle">حفظ الفيديو والصوت للمشاهدة بدون إنترنت</string>
+    <string name="download_url_label">رابط الوسائط أو الصفحة</string>
+    <string name="download_url_hint">الصق رابط https:// فيديو أو MP3/M4A…</string>
+    <string name="download_paste_btn">لصق</string>
+    <string name="download_analyzing">جاري الفحص…</string>
+    <string name="download_fetch_formats">جلب الروابط</string>
+    <string name="download_supported_hint">يدعم YouTube و Dailymotion و Facebook وروابط MP4/MKV/WebM/MP3/M4A المباشرة وتدفقات HTML5.</string>
+    <string name="download_queue_title">التنزيلات (%1$d)</string>
+    <string name="download_empty_state">لا توجد تنزيلات بعد. الصق رابطاً أعلاه لاختيار الجودة أو التحويل الصوتي.</string>
+    <string name="download_protected_title">كاشف البث التفاعلي</string>
+    <string name="download_open_browser">فتح في المتصفح</string>
+    <string name="download_choose_quality">اختر الجودة والصيغة</string>
+    <string name="download_status_queued">في الانتظار…</string>
+    <string name="download_status_converting">جاري استخراج الصوت M4A…</string>
+    <string name="download_status_muxing">جاري دمج الفيديو والصوت HD…</string>
+    <string name="download_status_failed">فشل التنزيل</string>
+    <string name="download_status_canceled">تم الإلغاء</string>
+    <string name="download_retry">إعادة المحاولة</string>
+    <string name="download_status_ready_offline">محفوظ أوفلاين</string>
+    <string name="download_inspect_failed">تعذر فحص هذا الرابط.</string>
+    <string name="download_saved_toast">تم الحفظ أوفلاين: %1$s</string>
+    <string name="download_filter_all">الكل</string>
+    <string name="download_filter_complete">مكتمل</string>
+    <string name="download_filter_failed">نشط وفاشل</string>
+    <string name="download_detect_in_app">اكتشاف داخل التطبيق</string>
+    <string name="download_detector_title">مكتشف الفيديو الداخلي</string>
+    <string name="download_detector_hint">شغّل الفيديو للحظة أدناه ليلتقط FirstPlay تدفق الفيديو والصوت تلقائياً:</string>
+    <string name="download_capture_now">عرض الروابط المكتشفة (%1$d)</string>
+
+    <!-- File Selection, Add File, Rename, Copy, Move, Delete -->
+    <string name="menu_add_file">إضافة ملف</string>
+    <string name="menu_select_items">تحديد الملفات</string>
+    <string name="added_files_toast">تمت إضافة %1$d ملف(ات) إلى FirstPlay</string>
+    <string name="selection_count">تم تحديد %1$d</string>
+    <string name="action_select_all">تحديد الكل</string>
+    <string name="action_deselect_all">إلغاء التحديد</string>
+    <string name="action_rename">إعادة تسمية</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_move">نقل</string>
+    <string name="delete_dialog_title">حذف %1$d عنصر(عناصر)؟</string>
+    <string name="delete_dialog_desc">اختر الحذف العادي للنقل إلى المهملات، أو الحذف النهائي لمسحه من الجهاز.</string>
+    <string name="delete_standard_trash">حذف عادي (المهملات)</string>
+    <string name="delete_permanent_btn">حذف نهائي</string>
+    <string name="rename_dialog_title">إعادة تسمية الملف</string>
+    <string name="rename_hint">أدخل الاسم الجديد</string>
+    <string name="copy_to_title">نسخ إلى مجلد</string>
+    <string name="move_to_title">نقل إلى مجلد</string>
+    <string name="folder_pick_custom">اختيار مجلد مخصص…</string>
+    <string name="file_op_success_trash">تم نقل %1$d إلى المهملات</string>
+    <string name="file_op_success_delete">تم حذف %1$d نهائياً</string>
+    <string name="file_op_success_rename">تمت إعادة التسمية إلى %1$s</string>
+    <string name="file_op_success_copy">تم نسخ %1$d إلى %2$s</string>
+    <string name="file_op_success_move">تم نقل %1$d إلى %2$s</string>
+    <string name="file_op_failed">تعذر إكمال عملية الملف</string>
+
+    <!-- Local Wi-Fi / QR & Quick Share -->
+    <string name="share_screen_title">مشاركة الملفات السريعة</string>
+    <string name="share_screen_subtitle">نقل أوفلاين عبر Wi-Fi و QR وبلوتوث</string>
+    <string name="share_tab_send">إرسال</string>
+    <string name="share_tab_receive">استلام</string>
+    <string name="share_pick_vault_btn">فيديو / صوت</string>
+    <string name="share_pick_any_btn">أي ملف / APK</string>
+    <string name="share_qr_ready_title">خادم Wi-Fi نشط</string>
+    <string name="share_qr_cd">رمز QR للإقران</string>
+    <string name="share_stop_btn">إيقاف الخادم</string>
+    <string name="share_selected_count">الملفات المحددة (%1$d)</string>
+    <string name="share_wifi_qr_btn">Wi-Fi QR</string>
+    <string name="share_bluetooth_btn">Quick Share / BT</string>
+    <string name="share_scan_qr_btn">مسح رمز QR</string>
+    <string name="share_nearby_peers_title">أجهزة FirstPlay القريبة</string>
+    <string name="share_nearby_empty">جاري البحث على نفس شبكة Wi-Fi…</string>
+    <string name="share_connect_btn">استلام</string>
+    <string name="share_manual_connect_title">اتصال يدوي بالـ IP والرمز</string>
+    <string name="share_ip_label">عنوان IP</string>
+    <string name="share_port_label">المنفذ</string>
+    <string name="share_pin_label">رمز PIN (6 أرقام)</string>
+    <string name="share_receive_now_btn">اتصال وتنزيل</string>
+    <string name="share_received_files_title">الملفات المستلمة</string>
+    <string name="share_pick_vault_title">اختر وسائط من FirstPlay</string>
+    <string name="share_scan_qr_hint">وجّه الكاميرا نحو رمز QR الخاص بالمرسل</string>
+</resources>

@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FirstPlay</string>
+    <string name="tagline_offline_encrypted">এইচডি ভিডিও ও অডিও প্লেয়ার</string>
+
+    <!-- 3-Tab Navigation -->
+    <string name="tab_video">ভিডিও</string>
+    <string name="tab_audio">অডিও</string>
+    <string name="tab_download">ডাউনলোড</string>
+    <string name="nav_home">ভিডিও</string>
+    <string name="nav_library">লাইব্রেরি</string>
+    <string name="nav_settings">সেটিংস</string>
+    <string name="resume_last_played_cd">সর্বশেষ দেখা ভিডিও বা অডিও আবার চালু করুন</string>
+    <string name="no_media_to_resume">পুনরায় চালু করার মতো কোনো সাম্প্রতিক ভিডিও বা অডিও নেই।</string>
+
+    <!-- Actions & Common -->
+    <string name="action_pick_video">ভিডিও খুলুন</string>
+    <string name="action_pick_audio">অডিও খুলুন</string>
+    <string name="action_add_folder">ফোল্ডার যোগ করুন</string>
+    <string name="action_play">চালান</string>
+    <string name="action_pause">বিরতি</string>
+    <string name="action_resume">চালিয়ে যান</string>
+    <string name="action_search_hint">লোকাল ভিডিও, অডিও ও ফোল্ডার খুঁজুন…</string>
+    <string name="action_clear">মুছুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_create">তৈরি করুন</string>
+    <string name="action_save">সংরক্ষণ</string>
+    <string name="action_delete">ডিলিট</string>
+    <string name="action_done">সম্পন্ন</string>
+    <string name="action_share_playlist">সারাংশ শেয়ার করুন</string>
+    <string name="action_dismiss">বন্ধ করুন</string>
+    <string name="action_inspect">পরীক্ষা করুন</string>
+
+    <!-- Browser Header & Menus -->
+    <string name="header_video_count">%1$dটি ভিডিও</string>
+    <string name="header_audio_count">%1$dটি অডিও</string>
+    <string name="folder_audio_count">%1$dটি গান</string>
+    <string name="menu_themes">থিম ও ডার্ক মোড</string>
+    <string name="menu_library_vault">পছন্দ, প্লেলিস্ট ও ইতিহাস</string>
+    <string name="menu_file_sharing">ফাইল শেয়ারিং (Wi-Fi / QR)</string>
+    <string name="menu_rescan_media">ডিভাইস মিডিয়া স্ক্যান করুন</string>
+
+    <!-- Sort Options -->
+    <string name="sort_name_az">নাম (A–Z)</string>
+    <string name="sort_name_za">নাম (Z–A)</string>
+    <string name="sort_date_newest">তারিখ (নতুন আগে)</string>
+    <string name="sort_date_oldest">তারিখ (পুরোনো আগে)</string>
+    <string name="sort_size_largest">সাইজ (বড় আগে)</string>
+    <string name="sort_duration_longest">দৈর্ঘ্য (দীর্ঘ আগে)</string>
+
+    <!-- Theme Sheet -->
+    <string name="theme_sheet_title">থিম ও রঙ নির্বাচন</string>
+    <string name="theme_dark_mode_title">ডার্ক মোড</string>
+    <string name="theme_dark_mode_desc">সব স্ক্রিনে একরকম ডার্ক থিম ব্যবহার করুন</string>
+    <string name="theme_color_swatches">উপরের অংশ ও অ্যাকসেন্টের রঙ</string>
+    <string name="theme_open_picker_btn">উপরের কালার থিম বেছে নিন</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_media_prompt_desc">ডিভাইস থেকে সব ভিডিও ও অডিও স্বয়ংক্রিয়ভাবে লোড করতে মিডিয়া অনুমতি দিন।</string>
+    <string name="permission_media_allow_btn">মিডিয়া অনুমতি দিন</string>
+    <string name="home_continue_watching">দেখা চালিয়ে যান</string>
+    <string name="home_empty_title">এখনো কোনো ভিডিও নেই</string>
+    <string name="home_empty_subtitle">মিডিয়া অনুমতি দিন অথবা ওপরের মেনু থেকে MP4, MKV, AVI বা WebM ভিডিও খুলুন।</string>
+    <string name="audio_empty_title">এখনো কোনো অডিও নেই</string>
+    <string name="audio_empty_subtitle">মিডিয়া অনুমতি দিন অথবা ওপরের মেনু থেকে MP3, M4A, FLAC বা WAV গান খুলুন।</string>
+    <string name="home_folder_videos_count">%1$dটি ভিডিও</string>
+    <string name="home_folder_empty">এই ফোল্ডারে কোনো সমর্থিত ভিডিও পাওয়া যায়নি।</string>
+    <string name="audio_folder_empty">এই ফোল্ডারে কোনো অডিও ফাইল পাওয়া যায়নি।</string>
+    <string name="home_no_search_results">\"%1$s\"-এর সাথে কোনো ফাইল মেলেনি।</string>
+
+    <!-- Video & Audio Player -->
+    <string name="player_locked_badge">কিডস লক চালু</string>
+    <string name="player_unlock_hint">আনলক করতে ধরে রাখুন</string>
+    <string name="player_lock_screen">কিডস লক</string>
+    <string name="player_pip">ফ্লোটিং পিকচার-ইন-পিকচার</string>
+    <string name="player_fullscreen_toggle">ফুলস্ক্রিন পরিবর্তন</string>
+    <string name="player_prev">আগের</string>
+    <string name="player_next">পরবর্তী</string>
+    <string name="player_up_next">পরবর্তী তালিকা</string>
+    <string name="player_background_audio">ব্যাকগ্রাউন্ড অডিও</string>
+    <string name="player_aspect_fit">ফিট</string>
+    <string name="player_aspect_fill">ফিল</string>
+    <string name="player_aspect_crop">ক্রপ</string>
+    <string name="player_aspect_original">আসল</string>
+    <string name="player_speed_label">%1$sx</string>
+    <string name="player_ab_set_a">A সেট</string>
+    <string name="player_ab_set_b">B সেট</string>
+    <string name="player_ab_clear">A-B লুপ</string>
+    <string name="player_brightness">উজ্জ্বলতা %1$d%%</string>
+    <string name="player_volume">ভলিউম %1$d%%</string>
+    <string name="player_zoom_label">জুম %1$.1fx</string>
+    <string name="player_tracks_title">সাবটাইটেল ও অডিও ট্র্যাক</string>
+    <string name="player_load_subtitle">SRT / VTT ফাইল লোড করুন</string>
+    <string name="player_subtitle_none">কোনো বাহ্যিক সাবটাইটেল লোড করা হয়নি</string>
+    <string name="player_subtitle_offset">সময়ের ব্যবধান: %1$d মি.সে.</string>
+    <string name="player_subtitle_size">ফন্টের আকার: %1$d sp</string>
+    <string name="player_subtitle_bg">ব্যাকগ্রাউন্ড স্বচ্ছতা: %1$d%%</string>
+    <string name="player_subtitle_color">লেখার রঙ</string>
+    <string name="player_embedded_audio">এম্বেডেড অডিও ট্র্যাক</string>
+    <string name="player_embedded_subtitles">এম্বেডেড সাবটাইটেল</string>
+    <string name="player_no_embedded_tracks">কোনো এম্বেডেড ট্র্যাক পাওয়া যায়নি</string>
+    <string name="player_invalid_uri">অনিরাপদ বা অসমর্থিত ফাইল URI ব্লক করা হয়েছে।</string>
+    <string name="player_rotate">ঘোরান</string>
+    <string name="player_equalizer_title">ইকুয়ালাইজার</string>
+
+    <!-- Audio Player Specific -->
+    <string name="audio_bg_ready">ব্যাকগ্রাউন্ড প্লে</string>
+    <string name="audio_shuffle">শাফল</string>
+    <string name="audio_repeat">রিপিট</string>
+    <string name="audio_tab_lyrics">লিরিক্স</string>
+    <string name="audio_tab_queue">প্লেয়িং কিউ</string>
+    <string name="audio_no_lyrics">এই গানের জন্য কোনো অফলাইন লিরিক্স সংরক্ষিত নেই।</string>
+    <string name="audio_add_lyrics_btn">লিরিক্স যোগ করুন</string>
+    <string name="audio_edit_lyrics">গানের লিরিক্স লিখুন</string>
+    <string name="audio_lyrics_hint">এখানে লিরিক্স লিখুন বা পেস্ট করুন…</string>
+
+    <!-- Voice-Over Translation -->
+    <string name="voice_over_title">ভয়েস-ওভার অনুবাদ</string>
+    <string name="voice_over_subtitle">আপনার নির্বাচিত ভাষায় সাবটাইটেল পড়ে শোনায়</string>
+    <string name="voice_over_language_label">ভাষা</string>
+    <string name="voice_over_provider_label">অনুবাদ মাধ্যম</string>
+    <string name="voice_over_provider_offline">অফলাইন ইঞ্জিন</string>
+    <string name="voice_over_provider_google">Google Translate (অনলাইন)</string>
+    <string name="voice_over_voice_label">ভয়েস</string>
+    <string name="voice_over_voice_system">সিস্টেম</string>
+    <string name="voice_over_original_volume">মূল অডিওর ভলিউম</string>
+    <string name="voice_over_translation_volume">অনুবাদের ভলিউম</string>
+    <string name="voice_over_speech_rate">কথা বলার গতি</string>
+    <string name="voice_over_test_btn">ভয়েস টেস্ট</string>
+    <string name="voice_over_sample_text">ফার্স্টপ্লে অফলাইন প্লেয়ারে স্বাগতম।</string>
+    <string name="voice_over_online_consent_title">সাময়িক অনলাইন অনুবাদ</string>
+    <string name="voice_over_online_consent_body">FirstPlay সম্পূর্ণ অফলাইন-ভিত্তিক এবং ব্যাকগ্রাউন্ডে কোনো ইন্টারনেট ব্যবহার করে না। শুধু এই সেশনে সাবটাইটেল অনুবাদের জন্য সাময়িকভাবে Google Translate ব্যবহারের অনুমতি দেবেন?</string>
+    <string name="voice_over_online_consent_allow">সাময়িকভাবে অনুমতি দিন</string>
+
+    <!-- Library Screen -->
+    <string name="library_tab_favorites">পছন্দ</string>
+    <string name="library_tab_playlists">প্লেলিস্ট</string>
+    <string name="library_tab_history">ইতিহাস</string>
+    <string name="library_empty_favorites">এখনো কোনো পছন্দের ফাইল নেই। সংরক্ষণ করতে হার্ট আইকনে ট্যাপ করুন।</string>
+    <string name="library_empty_playlists">এখনো কোনো প্লেলিস্ট নেই। একটি লোকাল প্লেলিস্ট তৈরি করুন।</string>
+    <string name="library_empty_history">আপনার এনক্রিপ্টেড দেখার ইতিহাস খালি।</string>
+    <string name="library_new_playlist">নতুন প্লেলিস্ট</string>
+    <string name="library_playlist_name_hint">প্লেলিস্টের নাম</string>
+    <string name="library_add_to_playlist">প্লেলিস্টে যোগ করুন</string>
+    <string name="library_clear_history">ইতিহাস মুছুন</string>
+    <string name="library_playlist_count">%1$dটি আইটেম</string>
+    <string name="library_last_played">দেখা হয়েছে %1$s</string>
+    <string name="library_favorite_toggle">পছন্দ পরিবর্তন করুন</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_section_language">ভাষা ও অঞ্চল</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_bn">বাংলা</string>
+
+    <string name="settings_section_profile">লোকাল প্রোফাইল</string>
+    <string name="settings_profile_id_label">লোকাল প্রোফাইল আইডি</string>
+    <string name="settings_profile_id_placeholder">আপনার লোকাল প্রোফাইল আইডি লিখুন</string>
+    <string name="settings_profile_id_helper">শুধুমাত্র ডিভাইসে এনক্রিপ্টেড অবস্থায় সংরক্ষিত হয়।</string>
+
+    <string name="settings_section_playback">প্লেব্যাক পছন্দসমূহ</string>
+    <string name="settings_default_speed">ডিফল্ট প্লেব্যাক গতি</string>
+    <string name="settings_default_aspect">ডিফল্ট অ্যাসপেক্ট রেশিও</string>
+    <string name="settings_bg_audio_title">ব্যাকগ্রাউন্ড অডিও প্লেব্যাক</string>
+    <string name="settings_bg_audio_desc">প্লেয়ার থেকে বের হলেও অডিও চালু রাখুন</string>
+    <string name="settings_autoplay_title">পরবর্তী ফাইল স্বয়ংক্রিয়ভাবে চালান</string>
+    <string name="settings_autoplay_desc">সারিতে থাকা পরবর্তী আইটেমে যান</string>
+
+    <string name="settings_section_security">নিরাপত্তা ও গোপনীয়তা সুরক্ষা</string>
+    <string name="settings_flag_secure_title">স্ক্রিন ক্যাপচার প্রতিরোধ করুন</string>
+    <string name="settings_flag_secure_desc">স্ক্রিনশট ও স্ক্রিন রেকর্ডিং ব্লক করতে FLAG_SECURE চালু করুন</string>
+    <string name="settings_root_restrict_title">রুট করা ডিভাইসে সংবেদনশীল ফিচার সীমিত করুন</string>
+    <string name="settings_root_restrict_desc">রুট করা ডিভাইসে প্রোফাইল এডিট ও ইতিহাস লক করুন</string>
+    <string name="settings_strict_env_title">কঠোর পরিবেশ লক</string>
+    <string name="settings_strict_env_desc">এমুলেটর বা অনাস্থাভাজন পরিবেশে সংবেদনশীল স্টোরেজ সীমিত করুন</string>
+
+    <string name="security_status_title">ডিভাইসের অখণ্ডতা ও ভল্টের অবস্থা</string>
+    <string name="security_root_detected">রুট অ্যাক্সেস শনাক্ত হয়েছে</string>
+    <string name="security_root_clean">কোনো রুট বাইনারি পাওয়া যায়নি</string>
+    <string name="security_emulator_detected">এমুলেটর পরিবেশ শনাক্ত হয়েছে</string>
+    <string name="security_emulator_clean">প্রকৃত ডিভাইস যাচাইকৃত</string>
+    <string name="security_db_encrypted">SQLCipher AES-256 ও Android Keystore সক্রিয়</string>
+    <string name="security_offline_first_mode">অফলাইন-ফার্স্ট ভল্ট • ব্যাকগ্রাউন্ড নেটওয়ার্ক শূন্য</string>
+    <string name="security_banner_rooted">নিরাপত্তা সতর্কতা: রুট করা ডিভাইস শনাক্ত হয়েছে।</string>
+    <string name="security_banner_emulator">নিরাপত্তা সতর্কতা: অ্যাপটি এমুলেটর পরিবেশে চলছে।</string>
+    <string name="security_restricted_toast">ডিভাইস নিরাপত্তা নীতির কারণে এই কাজটি সীমিত করা হয়েছে।</string>
+    <string name="security_strict_locked_title">সুরক্ষিত ভল্ট লক করা আছে</string>
+    <string name="security_strict_locked_desc">এই অনাস্থাভাজন পরিবেশে কঠোর পরিবেশ লক চালু রয়েছে।</string>
+
+    <!-- Accessibility -->
+    <string name="cd_back">ফিরে যান</string>
+    <string name="cd_search">খুঁজুন</string>
+    <string name="cd_more_options">আরও বিকল্প</string>
+    <string name="cd_video_thumbnail">মিডিয়া থাম্বনেইল</string>
+    <string name="cd_folder_icon">ফোল্ডার</string>
+    <string name="cd_toggle_folders">ফোল্ডার বা সব ফাইল দৃশ্য পরিবর্তন</string>
+    <string name="cd_toggle_grid">তালিকা বা গ্রিড দৃশ্য পরিবর্তন</string>
+    <string name="cd_sort">সাজান</string>
+
+    <!-- Link Downloader Tab -->
+    <string name="download_header_title">মিডিয়া ডাউনলোডার</string>
+    <string name="download_header_subtitle">সরাসরি ভিডিও ও অডিও অফলাইনে সংরক্ষণ করুন</string>
+    <string name="download_url_label">ভিডিও বা পেজের লিংক</string>
+    <string name="download_url_hint">এখানে https:// ভিডিও, MP3/M4A বা পেজের লিংক দিন…</string>
+    <string name="download_paste_btn">পেস্ট</string>
+    <string name="download_analyzing">যাচাই হচ্ছে…</string>
+    <string name="download_fetch_formats">লিংক খুঁজুন</string>
+    <string name="download_supported_hint">YouTube, Dailymotion, Facebook, সরাসরি MP4/MKV/WebM/MP3/M4A লিংক এবং ওপেন HTML5 মিডিয়া সমর্থন করে।</string>
+    <string name="download_queue_title">ডাউনলোড তালিকা (%1$d)</string>
+    <string name="download_empty_state">এখনো কোনো ডাউনলোড নেই। উপরে লিংক পেস্ট করে কোয়ালিটি বেছে নিন বা M4A অডিওতে সেভ করুন।</string>
+    <string name="download_protected_title">ইন্টারঅ্যাক্টিভ স্ট্রিম ডিটেক্টর</string>
+    <string name="download_open_browser">ব্রাউজারে খুলুন</string>
+    <string name="download_choose_quality">কোয়ালিটি ও ফরম্যাট বেছে নিন</string>
+    <string name="download_status_queued">অপেক্ষমাণ…</string>
+    <string name="download_status_converting">অডিও (M4A) রূপান্তর হচ্ছে…</string>
+    <string name="download_status_muxing">HD ভিডিও ও সাউন্ড একসাথে তৈরি হচ্ছে…</string>
+    <string name="download_status_failed">ডাউনলোড ব্যর্থ হয়েছে</string>
+    <string name="download_status_canceled">বাতিল করা হয়েছে</string>
+    <string name="download_retry">আবার চেষ্টা করুন</string>
+    <string name="download_status_ready_offline">অফলাইনে সংরক্ষিত</string>
+    <string name="download_inspect_failed">লিংকটি পরীক্ষা করা যায়নি।</string>
+    <string name="download_saved_toast">অফলাইনে সংরক্ষিত হয়েছে: %1$s</string>
+    <string name="download_filter_all">সব</string>
+    <string name="download_filter_complete">সম্পন্ন</string>
+    <string name="download_filter_failed">চলমান ও ব্যর্থ</string>
+    <string name="download_detect_in_app">ইন-অ্যাপ প্লেয়ারে খুঁজুন</string>
+    <string name="download_detector_title">ইন-অ্যাপ ভিডিও ডিটেক্টর</string>
+    <string name="download_detector_hint">নিচের প্লেয়ারে ভিডিওটি কয়েক সেকেন্ড চালু করুন, FirstPlay স্বয়ংক্রিয়ভাবে HD ভিডিও ও সাউন্ড সংগ্রহ করবে:</string>
+    <string name="download_capture_now">সংগৃহীত স্ট্রিম দেখুন (%1$d)</string>
+
+    <!-- File Selection, Add File, Rename, Copy, Move, Delete -->
+    <string name="menu_add_file">অ্যাড ফাইল (Add File)</string>
+    <string name="menu_select_items">সিলেক্ট করুন</string>
+    <string name="added_files_toast">%1$dটি ফাইল FirstPlay-তে যুক্ত হয়েছে</string>
+    <string name="selection_count">%1$dটি নির্বাচিত</string>
+    <string name="action_select_all">অল সিলেক্ট</string>
+    <string name="action_deselect_all">সব বাদ দিন</string>
+    <string name="action_rename">রিনেম</string>
+    <string name="action_copy">কপি</string>
+    <string name="action_move">মুভ</string>
+    <string name="delete_dialog_title">%1$dটি ফাইল ডিলিট করবেন?</string>
+    <string name="delete_dialog_desc">সাধারণ ডিলিট (ট্র্যাশে রাখা) অথবা ডিভাইস থেকে স্থায়ীভাবে পার্মানেন্ট ডিলিট বেছে নিন।</string>
+    <string name="delete_standard_trash">সাধারণ ডিলিট (ট্র্যাশ)</string>
+    <string name="delete_permanent_btn">পার্মানেন্ট ডিলিট</string>
+    <string name="rename_dialog_title">ফাইল রিনেম করুন</string>
+    <string name="rename_hint">নতুন ফাইলের নাম লিখুন</string>
+    <string name="copy_to_title">ফোল্ডারে কপি করুন</string>
+    <string name="move_to_title">ফোল্ডারে মুভ করুন</string>
+    <string name="folder_pick_custom">অন্য ফোল্ডার বেছে নিন…</string>
+    <string name="file_op_success_trash">%1$dটি ফাইল সাধারণ ডিলিট (ট্র্যাশ) করা হয়েছে</string>
+    <string name="file_op_success_delete">%1$dটি ফাইল পার্মানেন্ট ডিলিট করা হয়েছে</string>
+    <string name="file_op_success_rename">নতুন নাম হয়েছে: %1$s</string>
+    <string name="file_op_success_copy">%1$dটি ফাইল %2$s-এ কপি হয়েছে</string>
+    <string name="file_op_success_move">%1$dটি ফাইল %2$s-এ মুভ হয়েছে</string>
+    <string name="file_op_failed">ফাইলের কাজটি সম্পন্ন করা যায়নি</string>
+
+    <!-- Local Wi-Fi / QR & Quick Share -->
+    <string name="share_screen_title">দ্রুত ফাইল শেয়ারিং</string>
+    <string name="share_screen_subtitle">অফলাইন Wi-Fi, হটস্পট QR ও ব্লুটুথ ট্রান্সফার</string>
+    <string name="share_tab_send">পাঠান (Send)</string>
+    <string name="share_tab_receive">গ্রহণ (Receive)</string>
+    <string name="share_pick_vault_btn">ভিডিও / অডিও</string>
+    <string name="share_pick_any_btn">যেকোনো ফাইল / APK</string>
+    <string name="share_qr_ready_title">Wi-Fi / হটস্পট সার্ভার চালু</string>
+    <string name="share_qr_cd">পেয়ারিং QR কোড</string>
+    <string name="share_stop_btn">সার্ভার বন্ধ</string>
+    <string name="share_selected_count">নির্বাচিত ফাইল (%1$d)</string>
+    <string name="share_wifi_qr_btn">Wi-Fi QR</string>
+    <string name="share_bluetooth_btn">Quick Share / BT</string>
+    <string name="share_scan_qr_btn">QR কোড স্ক্যান করুন</string>
+    <string name="share_nearby_peers_title">আশেপাশের FirstPlay ডিভাইস</string>
+    <string name="share_nearby_empty">একই Wi-Fi বা হটস্পটে ডিভাইস খোঁজা হচ্ছে…</string>
+    <string name="share_connect_btn">গ্রহণ করুন</string>
+    <string name="share_manual_connect_title">ম্যানুয়াল IP ও PIN সংযোগ</string>
+    <string name="share_ip_label">হোস্ট IP</string>
+    <string name="share_port_label">পোর্ট</string>
+    <string name="share_pin_label">৬-সংখ্যার PIN</string>
+    <string name="share_receive_now_btn">যুক্ত হয়ে ডাউনলোড করুন</string>
+    <string name="share_received_files_title">গৃহীত অফলাইন ফাইল</string>
+    <string name="share_pick_vault_title">FirstPlay থেকে মিডিয়া বেছে নিন</string>
+    <string name="share_scan_qr_hint">অপর ফোনের FirstPlay QR কোডের দিকে ক্যামেরা ধরুন</string>
+</resources>
