@@ -227,6 +227,8 @@
     <string name="download_detector_title">In-App Stream Detector</string>
     <string name="download_detector_hint">Play the video briefly below so FirstPlay captures the HD video and audio stream automatically:</string>
     <string name="download_capture_now">Show Captured Streams (%1$d)</string>
+    <string name="download_section_video">Video</string>
+    <string name="download_section_audio">Music &amp; Audio</string>
 
     <!-- File Selection, Add File, Rename, Copy, Move, Delete -->
     <string name="menu_add_file">Add File</string>

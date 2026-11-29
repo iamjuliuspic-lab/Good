@@ -76,7 +76,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +100,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.data.MediaDestination
 import com.example.data.MediaStoreScanner
 import com.example.data.VideoEntity
+import com.example.downloader.MediaDownloadManager
 import com.example.player.PictureInPictureHelper
 import com.example.security.SecureFileShareHelper
 import com.example.security.UriSecurityValidator
@@ -282,6 +285,7 @@ private fun FirstPlayRoot(
     val isInspectingLink by mainViewModel.isInspectingLink.collectAsStateWithLifecycle()
     val inspectionResult by mainViewModel.inspectionResult.collectAsStateWithLifecycle()
     val linkInspectError by mainViewModel.linkInspectError.collectAsStateWithLifecycle()
+    val autoFilledDownloadUrl by mainViewModel.autoFilledDownloadUrl.collectAsStateWithLifecycle()
     val shareState by mainViewModel.shareState.collectAsStateWithLifecycle()
 
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
@@ -414,6 +418,35 @@ private fun FirstPlayRoot(
     LaunchedEffect(Unit) {
         mainViewModel.uiMessages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    val rootClipboard = LocalClipboardManager.current
+    val rootWindowInfo = LocalWindowInfo.current
+    LaunchedEffect(rootWindowInfo.isWindowFocused, showSplash, onMainTabRoute) {
+        if (!showSplash && !isRobolectric && rootWindowInfo.isWindowFocused && onMainTabRoute) {
+            kotlinx.coroutines.delay(140L)
+            val clipText = runCatching { rootClipboard.getText()?.text.orEmpty() }.getOrDefault("")
+            val extractedUrl = MediaDownloadManager.extractFirstPublicUrl(clipText)
+            val shouldTrigger = extractedUrl != null && (
+                onDownloadTab || MediaDownloadManager.isAutoClipboardMediaUrl(extractedUrl)
+            )
+            if (shouldTrigger &&
+                extractedUrl != null &&
+                inspectionResult == null &&
+                !isInspectingLink &&
+                mainViewModel.claimAutoClipboardUrl(extractedUrl)
+            ) {
+                if (!onDownloadTab) {
+                    navController.navigate(DownloadRoute) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+                mainViewModel.inspectDownloadLink(extractedUrl)
+            }
         }
     }
 
@@ -711,6 +744,7 @@ private fun FirstPlayRoot(
                         isInspecting = isInspectingLink,
                         inspectionResult = inspectionResult,
                         inspectError = linkInspectError,
+                        autoFilledUrl = autoFilledDownloadUrl,
                         onInspectLink = mainViewModel::inspectDownloadLink,
                         onDismissInspection = mainViewModel::dismissInspectionSheet,
                         onStartDownload = mainViewModel::startMediaDownload,

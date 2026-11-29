@@ -595,15 +595,6 @@ fun MediaBrowserScreen(
                     }
                 }
 
-                if (!isAudioTab && searchQuery.isBlank() && selectedFolderUri == null && continueWatching.isNotEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        ContinueWatchingStrip(
-                            continueWatching = continueWatching,
-                            onPlayQueue = onPlayQueue
-                        )
-                    }
-                }
-
                 if (allMediaItems.isEmpty() && folders.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         EmptyOrPermissionCard(
@@ -656,15 +647,6 @@ fun MediaBrowserScreen(
                             isRooted = securityPosture.isRooted,
                             onInspectSecurity = onOpenSettings,
                             onDismiss = onDismissSecurityBanner
-                        )
-                    }
-                }
-
-                if (!isAudioTab && searchQuery.isBlank() && selectedFolderUri == null && continueWatching.isNotEmpty()) {
-                    item {
-                        ContinueWatchingStrip(
-                            continueWatching = continueWatching,
-                            onPlayQueue = onPlayQueue
                         )
                     }
                 }

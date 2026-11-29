@@ -2,8 +2,11 @@ package com.example.ui.screens
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.text.format.Formatter
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -28,8 +31,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
@@ -66,6 +71,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -106,6 +112,7 @@ fun DownloaderScreen(
     isInspecting: Boolean,
     inspectionResult: LinkInspectionResult?,
     inspectError: String?,
+    autoFilledUrl: String? = null,
     onInspectLink: (String) -> Unit,
     onDismissInspection: () -> Unit,
     onResolveDetectedStreams: (String, String, List<String>) -> Unit,
@@ -123,6 +130,12 @@ fun DownloaderScreen(
     var urlInput by rememberSaveable { mutableStateOf("") }
     var activeFilter by rememberSaveable { mutableIntStateOf(0) } // 0=All, 1=Complete, 2=Active/Failed
     var detectorTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    LaunchedEffect(autoFilledUrl) {
+        if (!autoFilledUrl.isNullOrBlank() && autoFilledUrl != urlInput) {
+            urlInput = autoFilledUrl
+        }
+    }
 
     val filteredDownloads = when (activeFilter) {
         1 -> downloads.filter { it.status == DownloadItemStatus.COMPLETED }
@@ -206,7 +219,17 @@ fun DownloaderScreen(
                     ) {
                         OutlinedTextField(
                             value = urlInput,
-                            onValueChange = { urlInput = it },
+                            onValueChange = { nextValue ->
+                                val isBulkPaste = nextValue.length - urlInput.length >= 8
+                                urlInput = nextValue
+                                if (isBulkPaste && !isInspecting) {
+                                    val pastedUrl = MediaDownloadManager.extractFirstPublicUrl(nextValue)
+                                    if (pastedUrl != null) {
+                                        urlInput = pastedUrl
+                                        onInspectLink(pastedUrl)
+                                    }
+                                }
+                            },
                             label = { Text(stringResource(R.string.download_url_label)) },
                             placeholder = { Text(stringResource(R.string.download_url_hint)) },
                             leadingIcon = {
@@ -243,7 +266,13 @@ fun DownloaderScreen(
                             OutlinedButton(
                                 onClick = {
                                     val clipText = clipboard.getText()?.text.orEmpty().trim()
-                                    if (clipText.isNotEmpty()) urlInput = clipText
+                                    val resolved = MediaDownloadManager.extractFirstPublicUrl(clipText) ?: clipText
+                                    if (resolved.isNotEmpty()) {
+                                        urlInput = resolved
+                                        if (!isInspecting) {
+                                            onInspectLink(resolved)
+                                        }
+                                    }
                                 },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
@@ -422,6 +451,7 @@ fun DownloaderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -501,51 +531,66 @@ fun DownloaderScreen(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    inspectionResult.options.forEach { option ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = extColors.subtleSurface,
-                            border = BorderStroke(1.dp, extColors.borderSubtle),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { onStartDownload(inspectionResult, option) }
+                    val videoOptions = inspectionResult.options.filter { !it.isAudio }
+                    val audioOptions = inspectionResult.options.filter { it.isAudio }
+
+                    if (videoOptions.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 2.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (option.isAudio) Icons.Filled.AudioFile else Icons.Filled.VideoFile,
-                                    contentDescription = null,
-                                    tint = extColors.accentPrimary
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = option.label,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    val sizeLabel = if (option.estimatedBytes > 0L) {
-                                        Formatter.formatShortFileSize(context, option.estimatedBytes)
-                                    } else {
-                                        option.fileExtension.uppercase()
-                                    }
-                                    Text(
-                                        text = "${option.qualityBadge} • $sizeLabel",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.Filled.Download,
-                                    contentDescription = stringResource(R.string.tab_download),
-                                    tint = extColors.accentPrimary
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Filled.VideoFile,
+                                contentDescription = null,
+                                tint = extColors.accentPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.download_section_video),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = extColors.accentDark
+                            )
+                        }
+                        videoOptions.forEach { option ->
+                            FormatOptionRow(
+                                option = option,
+                                accentColor = extColors.accentPrimary,
+                                surfaceColor = extColors.subtleSurface,
+                                borderColor = extColors.borderSubtle,
+                                onClick = { onStartDownload(inspectionResult, option) }
+                            )
+                        }
+                    }
+
+                    if (audioOptions.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = if (videoOptions.isNotEmpty()) 6.dp else 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AudioFile,
+                                contentDescription = null,
+                                tint = extColors.accentPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.download_section_audio),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = extColors.accentDark
+                            )
+                        }
+                        audioOptions.forEach { option ->
+                            FormatOptionRow(
+                                option = option,
+                                accentColor = extColors.accentPrimary,
+                                surfaceColor = extColors.subtleSurface,
+                                borderColor = extColors.borderSubtle,
+                                onClick = { onStartDownload(inspectionResult, option) }
+                            )
                         }
                     }
                 }
@@ -567,7 +612,64 @@ fun DownloaderScreen(
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun FormatOptionRow(
+    option: DownloadFormatOption,
+    accentColor: Color,
+    surfaceColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag("download_option_${option.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (option.isAudio) Icons.Filled.AudioFile else Icons.Filled.VideoFile,
+                contentDescription = null,
+                tint = accentColor
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val sizeLabel = if (option.estimatedBytes > 0L) {
+                    Formatter.formatShortFileSize(context, option.estimatedBytes)
+                } else {
+                    option.fileExtension.uppercase()
+                }
+                Text(
+                    text = "${option.qualityBadge} • $sizeLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.Download,
+                contentDescription = stringResource(R.string.tab_download),
+                tint = accentColor
+            )
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
 @Composable
 private fun InAppWebDetectorDialog(
     url: String,
@@ -635,6 +737,27 @@ private fun InAppWebDetectorDialog(
                     AndroidView(
                         factory = { ctx ->
                             WebView(ctx).apply {
+                                fun recordUrlOnUi(raw: String?) {
+                                    if (raw.isNullOrBlank()) return
+                                    val cleanUrl = MediaDownloadManager.sanitizeCapturedMediaUrl(raw)
+                                    if (MediaDownloadManager.isLikelyMediaNetworkUrl(cleanUrl)) {
+                                        post {
+                                            if (!capturedUrls.contains(cleanUrl)) {
+                                                if (cleanUrl.contains(".m3u8", true) || cleanUrl.contains("/manifest/video", true)) {
+                                                    capturedUrls.add(0, cleanUrl)
+                                                } else {
+                                                    capturedUrls.add(cleanUrl)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                runCatching {
+                                    val cm = CookieManager.getInstance()
+                                    cm.setAcceptCookie(true)
+                                    cm.setAcceptThirdPartyCookies(this, true)
+                                }
                                 settings.apply {
                                     javaScriptEnabled = true
                                     domStorageEnabled = true
@@ -643,6 +766,15 @@ private fun InAppWebDetectorDialog(
                                     allowContentAccess = false
                                     mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                                 }
+                                addJavascriptInterface(
+                                    object {
+                                        @JavascriptInterface
+                                        fun onStreamDetected(detectedUrl: String?) {
+                                            recordUrlOnUi(detectedUrl)
+                                        }
+                                    },
+                                    "FirstPlaySniffer"
+                                )
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onReceivedTitle(view: WebView?, title: String?) {
                                         if (!title.isNullOrBlank()) currentTitle = title
@@ -661,16 +793,22 @@ private fun InAppWebDetectorDialog(
                                         view: WebView?,
                                         request: WebResourceRequest?
                                     ): WebResourceResponse? {
-                                        val reqUrl = request?.url?.toString() ?: return null
-                                        val cleanUrl = MediaDownloadManager.sanitizeCapturedMediaUrl(reqUrl)
-                                        if (MediaDownloadManager.isLikelyMediaNetworkUrl(cleanUrl)) {
-                                            post {
-                                                if (!capturedUrls.contains(cleanUrl)) {
-                                                    capturedUrls.add(cleanUrl)
-                                                }
-                                            }
-                                        }
+                                        recordUrlOnUi(request?.url?.toString())
                                         return super.shouldInterceptRequest(view, request)
+                                    }
+
+                                    override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: Bitmap?) {
+                                        view?.evaluateJavascript(
+                                            MediaDownloadManager.buildSnifferHookJavaScript(autoPlayHint = false),
+                                            null
+                                        )
+                                    }
+
+                                    override fun onPageFinished(view: WebView?, pageUrl: String?) {
+                                        view?.evaluateJavascript(
+                                            MediaDownloadManager.buildSnifferHookJavaScript(autoPlayHint = false),
+                                            null
+                                        )
                                     }
                                 }
                                 loadUrl(url)

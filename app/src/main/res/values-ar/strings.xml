@@ -227,6 +227,8 @@
     <string name="download_detector_title">مكتشف الفيديو الداخلي</string>
     <string name="download_detector_hint">شغّل الفيديو للحظة أدناه ليلتقط FirstPlay تدفق الفيديو والصوت تلقائياً:</string>
     <string name="download_capture_now">عرض الروابط المكتشفة (%1$d)</string>
+    <string name="download_section_video">فيديو</string>
+    <string name="download_section_audio">موسيقى وصوت</string>
 
     <!-- File Selection, Add File, Rename, Copy, Move, Delete -->
     <string name="menu_add_file">إضافة ملف</string>

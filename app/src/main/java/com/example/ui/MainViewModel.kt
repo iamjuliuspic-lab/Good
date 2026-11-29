@@ -75,6 +75,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val shareEngine = NearbyShareEngine(app)
     private val fileManager = MediaFileManager(app)
     private var rescanJob: Job? = null
+    private var lastAutoClipboardUrl: String? = null
+
+    private val _autoFilledDownloadUrl = MutableStateFlow<String?>(null)
+    val autoFilledDownloadUrl: StateFlow<String?> = _autoFilledDownloadUrl.asStateFlow()
 
     val settings: StateFlow<AppSettingsState> = securePrefs.settingsState
 
@@ -238,12 +242,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun claimAutoClipboardUrl(url: String): Boolean {
+        val normalized = MediaDownloadManager.extractFirstPublicUrl(url) ?: return false
+        if (normalized == lastAutoClipboardUrl) return false
+        lastAutoClipboardUrl = normalized
+        return true
+    }
+
     fun inspectDownloadLink(rawUrl: String) {
+        val cleanUrl = MediaDownloadManager.extractFirstPublicUrl(rawUrl) ?: rawUrl.trim()
+        if (cleanUrl.isNotBlank()) {
+            lastAutoClipboardUrl = cleanUrl
+            _autoFilledDownloadUrl.value = cleanUrl
+        }
         viewModelScope.launch {
             _isInspectingLink.value = true
             _linkInspectError.value = null
             _inspectionResult.value = null
-            val res = downloadManager.inspectLink(rawUrl)
+            val res = downloadManager.inspectLink(cleanUrl)
             res.onSuccess { info ->
                 _inspectionResult.value = info
             }.onFailure { err ->

@@ -227,6 +227,8 @@
     <string name="download_detector_title">ইন-অ্যাপ ভিডিও ডিটেক্টর</string>
     <string name="download_detector_hint">নিচের প্লেয়ারে ভিডিওটি কয়েক সেকেন্ড চালু করুন, FirstPlay স্বয়ংক্রিয়ভাবে HD ভিডিও ও সাউন্ড সংগ্রহ করবে:</string>
     <string name="download_capture_now">সংগৃহীত স্ট্রিম দেখুন (%1$d)</string>
+    <string name="download_section_video">ভিডিও</string>
+    <string name="download_section_audio">মিউজিক ও অডিও</string>
 
     <!-- File Selection, Add File, Rename, Copy, Move, Delete -->
     <string name="menu_add_file">অ্যাড ফাইল (Add File)</string>

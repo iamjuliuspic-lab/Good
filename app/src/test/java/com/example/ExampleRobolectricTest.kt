@@ -11,7 +11,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.example.downloader.MediaDownloadManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,6 +122,36 @@ class ExampleRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_back_button").performClick()
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun `downloader extracts share urls detects dailymotion manifests and sanitizes googlevideo query params`() {
+        val sharedText = "Watch this great video https://youtu.be/Qh_fxSjXdlk?si=test123 now!"
+        val extracted = MediaDownloadManager.extractFirstPublicUrl(sharedText)
+        assertEquals("https://youtu.be/Qh_fxSjXdlk?si=test123", extracted)
+        assertTrue(MediaDownloadManager.isAutoClipboardMediaUrl(extracted!!))
+        assertTrue(MediaDownloadManager.isAutoClipboardMediaUrl("https://www.dailymotion.com/video/x9abcd1"))
+        assertFalse(MediaDownloadManager.isAutoClipboardMediaUrl("https://example.com/about-us"))
+
+        assertTrue(
+            MediaDownloadManager.isLikelyMediaNetworkUrl(
+                "https://www.dailymotion.com/cdn/manifest/video/x9abcd1?sec=abc123"
+            )
+        )
+        assertTrue(
+            MediaDownloadManager.isLikelyMediaNetworkUrl(
+                "https://vod3.cf.dmcdn.net/sec2(xyz)/video/720.mp4"
+            )
+        )
+
+        val cleaned = MediaDownloadManager.sanitizeCapturedMediaUrl(
+            "https://rr1---sn-4g5ednsd.googlevideo.com/videoplayback?itag=22&range=0-2047&ump=1&srfvp=1&alr=yes&expire=1999999999"
+        )
+        assertFalse(cleaned.contains("range="))
+        assertFalse(cleaned.contains("ump="))
+        assertFalse(cleaned.contains("srfvp="))
+        assertFalse(cleaned.contains("alr="))
+        assertTrue(cleaned.contains("itag=22"))
     }
 }
 
