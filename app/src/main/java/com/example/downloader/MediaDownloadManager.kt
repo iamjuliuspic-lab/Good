@@ -141,10 +141,7 @@ class MediaDownloadManager(private val context: Context) {
     }
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val persistLock = Any()
-    @Volatile
-    private var cachedVisitorData: String? = null
-    @Volatile
-    private var cachedVisitorDataTimeMs: Long = 0L
+    private val cachedVisitorDataByClient = ConcurrentHashMap<String, Pair<String, Long>>()
 
     private val defaultBrowserUserAgent: String by lazy {
         val isRobolectric = Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
@@ -355,53 +352,84 @@ class MediaDownloadManager(private val context: Context) {
         preferHlsFirst: Boolean = false
     ): LinkInspectionResult? {
         val videoId = extractYouTubeVideoId(urlStr) ?: return null
-        val visitorData = fetchYouTubeVisitorData()
 
-        // Try multiple InnerTube clients that return direct streamingData URLs or HLS manifests without encrypted ciphers
+        // Distinct InnerTube client profiles with strictly matched client headers & contexts
         val iosClient = YouTubeClientProfile(
             name = "IOS",
+            clientId = "5",
             version = "20.10.4",
             userAgent = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)",
             extraClientJson = """"deviceMake":"Apple","deviceModel":"iPhone16,2","osName":"iPhone","osVersion":"18.3.2"""",
-            sendRefererOnStream = false
+            sendOriginReferer = false,
+            sendRefererOnStream = false,
+            preferHlsFromClient = true
+        )
+        val iosLegacyClient = YouTubeClientProfile(
+            name = "IOS",
+            clientId = "5",
+            version = "19.45.4",
+            userAgent = "com.google.ios.youtube/19.45.4 (iPhone15,3; U; CPU iOS 17_7 like Mac OS X)",
+            extraClientJson = """"deviceMake":"Apple","deviceModel":"iPhone15,3","osName":"iPhone","osVersion":"17.7"""",
+            sendOriginReferer = false,
+            sendRefererOnStream = false,
+            preferHlsFromClient = true
         )
         val androidVrClient = YouTubeClientProfile(
             name = "ANDROID_VR",
-            version = "1.61.48",
-            userAgent = "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 13; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
-            extraClientJson = """"androidSdkVersion":33,"deviceMake":"Oculus","deviceModel":"Quest 3"""",
-            sendRefererOnStream = false
-        )
-        val tvEmbedClient = YouTubeClientProfile(
-            name = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-            version = "2.0",
-            userAgent = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 TV Safari/537.36",
-            extraClientJson = """"clientScreen":"EMBED"""",
-            extraContextJson = """"thirdParty":{"embedUrl":"https://www.youtube.com/"}""",
-            sendRefererOnStream = true
-        )
-        val androidClient = YouTubeClientProfile(
-            name = "ANDROID",
-            version = "20.10.38",
-            userAgent = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
-            extraClientJson = """"androidSdkVersion":34""",
+            clientId = "28",
+            version = "1.60.19",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+            extraClientJson = """"androidSdkVersion":32,"deviceMake":"Oculus","deviceModel":"Quest 3","osName":"Android","osVersion":"12L"""",
+            sendOriginReferer = false,
             sendRefererOnStream = false
         )
         val androidVrLegacyClient = YouTubeClientProfile(
             name = "ANDROID_VR",
+            clientId = "28",
             version = "1.43.32",
             userAgent = "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 2; Build/SQ3A.220605.009.A1) gzip",
             extraClientJson = """"androidSdkVersion":32,"deviceMake":"Oculus","deviceModel":"Quest 2"""",
+            sendOriginReferer = false,
+            sendRefererOnStream = false
+        )
+        val tvEmbedClient = YouTubeClientProfile(
+            name = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            clientId = "85",
+            version = "2.0",
+            userAgent = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 TV Safari/537.36",
+            extraClientJson = """"clientScreen":"EMBED"""",
+            extraContextJson = """"thirdParty":{"embedUrl":"https://www.youtube.com/"}""",
+            sendOriginReferer = true,
+            sendRefererOnStream = true
+        )
+        val webEmbedClient = YouTubeClientProfile(
+            name = "WEB_EMBEDDED_PLAYER",
+            clientId = "56",
+            version = "1.20250301.01.00",
+            userAgent = defaultBrowserUserAgent,
+            extraClientJson = """"clientScreen":"EMBED"""",
+            extraContextJson = """"thirdParty":{"embedUrl":"https://www.youtube.com/"}""",
+            sendOriginReferer = true,
+            sendRefererOnStream = true
+        )
+        val androidClient = YouTubeClientProfile(
+            name = "ANDROID",
+            clientId = "3",
+            version = "20.10.38",
+            userAgent = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+            extraClientJson = """"androidSdkVersion":34""",
+            sendOriginReferer = false,
             sendRefererOnStream = false
         )
         val clients = if (preferHlsFirst) {
-            listOf(iosClient, androidVrClient, androidVrLegacyClient, tvEmbedClient, androidClient)
+            listOf(iosClient, iosLegacyClient, androidVrClient, androidVrLegacyClient, tvEmbedClient, webEmbedClient, androidClient)
         } else {
-            listOf(androidVrClient, iosClient, androidVrLegacyClient, tvEmbedClient, androidClient)
+            listOf(androidVrClient, iosClient, androidVrLegacyClient, iosLegacyClient, tvEmbedClient, webEmbedClient, androidClient)
         }
 
         var fallbackTitle = "YouTube Video ($videoId)"
         for (client in clients) {
+            val visitorData = fetchYouTubeVisitorData(client)
             val playerJson = fetchYouTubeInnerTubePlayer(videoId, client, visitorData) ?: continue
             val playStatus = playerJson.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
             if (playStatus.isNotBlank() && !playStatus.equals("OK", ignoreCase = true) &&
@@ -415,7 +443,7 @@ class MediaDownloadManager(private val context: Context) {
                 hostLabel = hostLabel,
                 clientUserAgent = client.userAgent,
                 streamReferer = if (client.sendRefererOnStream) "https://www.youtube.com/" else null,
-                preferHls = preferHlsFirst
+                preferHls = preferHlsFirst || client.preferHlsFromClient
             )
             if (parsed != null) {
                 fallbackTitle = parsed.title
@@ -475,16 +503,21 @@ class MediaDownloadManager(private val context: Context) {
 
     private data class YouTubeClientProfile(
         val name: String,
+        val clientId: String,
         val version: String,
         val userAgent: String,
         val extraClientJson: String,
         val extraContextJson: String = "",
-        val sendRefererOnStream: Boolean = false
+        val sendOriginReferer: Boolean = false,
+        val sendRefererOnStream: Boolean = false,
+        val preferHlsFromClient: Boolean = false
     )
 
-    private fun fetchYouTubeVisitorData(): String? {
+    private fun fetchYouTubeVisitorData(profile: YouTubeClientProfile): String? {
         val now = System.currentTimeMillis()
-        cachedVisitorData?.takeIf { now - cachedVisitorDataTimeMs < 15 * 60_000L }?.let { return it }
+        cachedVisitorDataByClient[profile.name]?.let { (cached, time) ->
+            if (now - time < 15 * 60_000L) return cached
+        }
         val fetched = runCatching {
             val endpoint = URL("https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false")
             assertPublicHostSafe(endpoint.host)
@@ -494,11 +527,15 @@ class MediaDownloadManager(private val context: Context) {
                 connectTimeout = 5000
                 readTimeout = 6000
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                setRequestProperty("User-Agent", defaultBrowserUserAgent)
-                setRequestProperty("Origin", "https://www.youtube.com")
-                setRequestProperty("Referer", "https://www.youtube.com/")
+                setRequestProperty("User-Agent", profile.userAgent)
+                setRequestProperty("X-YouTube-Client-Name", profile.clientId)
+                setRequestProperty("X-YouTube-Client-Version", profile.version)
+                if (profile.sendOriginReferer) {
+                    setRequestProperty("Origin", "https://www.youtube.com")
+                    setRequestProperty("Referer", "https://www.youtube.com/")
+                }
             }
-            val payload = """{"context":{"client":{"hl":"en","gl":"US","clientName":"WEB","clientVersion":"2.20250301.00.00"}}}"""
+            val payload = """{"context":{"client":{"hl":"en","gl":"US","clientName":"${profile.name}","clientVersion":"${profile.version}",${profile.extraClientJson}}}}"""
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
             try {
                 if (conn.responseCode !in 200..299) return@runCatching null
@@ -510,10 +547,9 @@ class MediaDownloadManager(private val context: Context) {
             }
         }.getOrNull()
         if (!fetched.isNullOrBlank()) {
-            cachedVisitorData = fetched
-            cachedVisitorDataTimeMs = now
+            cachedVisitorDataByClient[profile.name] = fetched to now
         }
-        return fetched ?: cachedVisitorData
+        return fetched ?: cachedVisitorDataByClient[profile.name]?.first
     }
 
     private fun fetchYouTubeInnerTubePlayer(
@@ -531,8 +567,12 @@ class MediaDownloadManager(private val context: Context) {
                 readTimeout = 12000
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 setRequestProperty("User-Agent", profile.userAgent)
-                setRequestProperty("Origin", "https://www.youtube.com")
-                setRequestProperty("Referer", "https://www.youtube.com/")
+                setRequestProperty("X-YouTube-Client-Name", profile.clientId)
+                setRequestProperty("X-YouTube-Client-Version", profile.version)
+                if (profile.sendOriginReferer) {
+                    setRequestProperty("Origin", "https://www.youtube.com")
+                    setRequestProperty("Referer", "https://www.youtube.com/")
+                }
                 if (!visitorData.isNullOrBlank()) {
                     setRequestProperty("X-Goog-Visitor-Id", visitorData)
                 }
@@ -644,7 +684,7 @@ class MediaDownloadManager(private val context: Context) {
                 }
             }
 
-            // Collect best AVC1/MP4 video per height for crisp hardware playback + MediaMuxer compatibility
+            // Collect AVC1/H.264 MP4 video per height (skip AV1/av01 which breaks Android MediaMuxer)
             val videoCandidates = mutableListOf<Triple<Int, JSONObject, Boolean>>()
             for (i in 0 until adaptiveArr.length()) {
                 val f = adaptiveArr.optJSONObject(i) ?: continue
@@ -652,6 +692,7 @@ class MediaDownloadManager(private val context: Context) {
                 val mimeFull = f.optString("mimeType", "")
                 val mimeBase = mimeFull.substringBefore(';').trim().lowercase(Locale.US)
                 if (mimeBase.startsWith("video/mp4")) {
+                    if (mimeFull.contains("av01", ignoreCase = true)) continue
                     val height = f.optInt("height", 0)
                     if (height >= 240 && bestAudioUrl != null) {
                         val isAvc = mimeFull.contains("avc1", ignoreCase = true)
@@ -717,14 +758,24 @@ class MediaDownloadManager(private val context: Context) {
                         fetchTextSafeWithRetry(firstVariant.streamUrl, firstVariant.refererUrl, firstVariant.userAgent)
                     }.getOrNull()
                     if (!mediaCheck.isNullOrBlank() && mediaCheck.contains("#EXTM3U", ignoreCase = true)) {
-                        val firstSegUrl = parseMediaHlsSegments(mediaCheck, firstVariant.streamUrl)
-                            .segments.firstOrNull()?.url
+                        val parsedMedia = parseMediaHlsSegments(mediaCheck, firstVariant.streamUrl)
+                        val firstSegUrl = parsedMedia.segments.firstOrNull()?.url ?: parsedMedia.initSegmentUrl
                         val firstSegOk = firstSegUrl == null ||
                             probeStreamMetadata(firstSegUrl, firstVariant.refererUrl, firstVariant.userAgent)
                                 .let { it.isReachable && !it.isHtmlPage }
-                        if (firstSegOk) {
+                        val hlsAudioUrl = expandedHls.firstOrNull { !it.pairedAudioStreamUrl.isNullOrBlank() }?.pairedAudioStreamUrl
+                        val audioSegOk = if (hlsAudioUrl != null) {
+                            val audioPl = runCatching {
+                                fetchTextSafeWithRetry(hlsAudioUrl, firstVariant.refererUrl, firstVariant.userAgent)
+                            }.getOrNull()
+                            val parsedAudio = audioPl?.let { parseMediaHlsSegments(it, hlsAudioUrl) }
+                            val firstAudSeg = parsedAudio?.segments?.firstOrNull()?.url ?: parsedAudio?.initSegmentUrl
+                            firstAudSeg == null || probeStreamMetadata(firstAudSeg, firstVariant.refererUrl, firstVariant.userAgent)
+                                .let { it.isReachable && !it.isHtmlPage }
+                        } else true
+
+                        if (firstSegOk && audioSegOk) {
                             hlsOptions += expandedHls
-                            val hlsAudioUrl = expandedHls.firstOrNull { !it.pairedAudioStreamUrl.isNullOrBlank() }?.pairedAudioStreamUrl
                             if (hlsAudioUrl != null) {
                                 hlsOptions += DownloadFormatOption(
                                     id = "yt_hls_audio_m4a",
@@ -1409,25 +1460,42 @@ class MediaDownloadManager(private val context: Context) {
         try {
             updateTask(initialTask.id) { it.copy(status = DownloadItemStatus.DOWNLOADING, errorMessage = null) }
 
-            val (finalFile, finalMime, finalExt) = try {
+            val resultTriple: Triple<File, String, String> = try {
                 runOptionAttempt(initialOption)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (primaryErr: Exception) {
                 cleanupTempFiles()
-                val fallbackOption = resolveFallbackOptionForTask(initialTask, initialOption)
-                    ?: throw primaryErr
-                updateTask(initialTask.id) {
-                    it.copy(
-                        status = DownloadItemStatus.DOWNLOADING,
-                        downloadedBytes = 0L,
-                        totalBytes = fallbackOption.estimatedBytes,
-                        speedBytesPerSec = 0L,
-                        errorMessage = null
-                    )
+                val fallbackCandidates = resolveFallbackOptionsForTask(initialTask, initialOption)
+                if (fallbackCandidates.isEmpty()) throw primaryErr
+
+                var succeeded: Triple<File, String, String>? = null
+                var lastErr: Exception = primaryErr
+                for (candidate in fallbackCandidates) {
+                    if (!scope.isActive) throw CancellationException()
+                    cleanupTempFiles()
+                    updateTask(initialTask.id) {
+                        it.copy(
+                            status = DownloadItemStatus.DOWNLOADING,
+                            downloadedBytes = 0L,
+                            totalBytes = candidate.estimatedBytes,
+                            speedBytesPerSec = 0L,
+                            errorMessage = null
+                        )
+                    }
+                    try {
+                        succeeded = runOptionAttempt(candidate)
+                        break
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (err: Exception) {
+                        lastErr = err
+                    }
                 }
-                runOptionAttempt(fallbackOption)
+                succeeded ?: throw lastErr
             }
+
+            val (finalFile, finalMime, finalExt) = resultTriple
 
             val publishedUri = publishToMediaStoreOrFileProvider(
                 file = finalFile,
@@ -1465,31 +1533,59 @@ class MediaDownloadManager(private val context: Context) {
         }
     }
 
-    private suspend fun resolveFallbackOptionForTask(
+    private suspend fun resolveFallbackOptionsForTask(
         task: DownloadTaskItem,
         failedOption: DownloadFormatOption
-    ): DownloadFormatOption? {
+    ): List<DownloadFormatOption> {
         val sourceHost = runCatching { URL(task.sourceUrl).host.orEmpty().removePrefix("www.").lowercase(Locale.US) }
             .getOrDefault("")
-        val refreshedResult = when {
-            isYouTubeHost(sourceHost) -> inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = true)
-            isDailymotionHost(sourceHost) -> inspectDailymotionUrl(task.sourceUrl, sourceHost)
-            else -> inspectLink(task.sourceUrl).getOrNull()
-        } ?: return null
-
-        val candidates = refreshedResult.options.filter {
-            it.isAudio == failedOption.isAudio &&
-                (it.streamUrl != failedOption.streamUrl || it.isHls != failedOption.isHls)
-        }
-        if (candidates.isEmpty()) return null
+        val collected = mutableListOf<DownloadFormatOption>()
         val targetHeight = extractResolutionNumber(failedOption.qualityBadge)
-        if (failedOption.isAudio || targetHeight <= 0) {
-            return candidates.firstOrNull()
+
+        fun pickBestMatch(options: List<DownloadFormatOption>): List<DownloadFormatOption> {
+            val filtered = options.filter {
+                it.isAudio == failedOption.isAudio &&
+                    (it.streamUrl != failedOption.streamUrl || it.isHls != failedOption.isHls)
+            }
+            if (filtered.isEmpty()) return emptyList()
+            if (failedOption.isAudio || targetHeight <= 0) return filtered
+            return filtered.sortedBy { opt ->
+                val h = extractResolutionNumber(opt.qualityBadge)
+                if (h <= 0) 9999 else kotlin.math.abs(h - targetHeight)
+            }
         }
-        return candidates.minByOrNull { opt ->
-            val h = extractResolutionNumber(opt.qualityBadge)
-            if (h <= 0) 9999 else kotlin.math.abs(h - targetHeight)
+
+        if (isYouTubeHost(sourceHost)) {
+            inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = true)?.let { res ->
+                collected += pickBestMatch(res.options)
+            }
+            // Also include any zero-mux progressive MP4 candidate as an extra fallback
+            if (collected.none { !it.isHls && it.pairedAudioStreamUrl == null && !it.isAudio }) {
+                inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = false)?.let { res ->
+                    collected += pickBestMatch(res.options).filter { !it.isHls && it.pairedAudioStreamUrl == null }
+                }
+            }
+            // Browser WebView capture (with live PO tokens) if InnerTube paths did not provide distinct alternatives
+            val videoId = extractYouTubeVideoId(task.sourceUrl)
+            if (videoId != null && collected.none { it.isHls } && collected.size < 2) {
+                val sniffed = sniffStreamsWithWebView("https://m.youtube.com/watch?v=$videoId", task.title)
+                if (sniffed.options.isNotEmpty()) {
+                    val expanded = expandDiscoveredStreams(sniffed.options, task.sourceUrl)
+                    val verified = filterAndEnrichValidStreams(expanded)
+                    collected += pickBestMatch(verified)
+                }
+            }
+        } else if (isDailymotionHost(sourceHost)) {
+            inspectDailymotionUrl(task.sourceUrl, sourceHost)?.let { res ->
+                collected += pickBestMatch(res.options)
+            }
+        } else {
+            inspectLink(task.sourceUrl).getOrNull()?.let { res ->
+                collected += pickBestMatch(res.options)
+            }
         }
+
+        return collected.distinctBy { "${it.streamUrl}|${it.isHls}|${it.pairedAudioStreamUrl.orEmpty()}" }.take(4)
     }
 
     private fun verifyDownloadedMediaFileValid(file: File) {
@@ -1545,16 +1641,18 @@ class MediaDownloadManager(private val context: Context) {
         val isGoogleVideo = normalized.contains("googlevideo.com", ignoreCase = true)
         val strategies = if (isGoogleVideo) {
             buildList {
-                add(Triple(userAgent, refererUrl, TransferRangeMode.QUERY_RANGE))
                 add(Triple(userAgent, refererUrl, TransferRangeMode.HEADER_RANGE))
                 add(Triple(userAgent, refererUrl, TransferRangeMode.NO_RANGE))
+                add(Triple(userAgent, refererUrl, TransferRangeMode.QUERY_RANGE))
                 if (refererUrl != null) {
-                    add(Triple(userAgent, null, TransferRangeMode.QUERY_RANGE))
                     add(Triple(userAgent, null, TransferRangeMode.HEADER_RANGE))
+                    add(Triple(userAgent, null, TransferRangeMode.NO_RANGE))
+                    add(Triple(userAgent, null, TransferRangeMode.QUERY_RANGE))
                 }
                 if (userAgent != null) {
-                    add(Triple(null, null, TransferRangeMode.QUERY_RANGE))
+                    add(Triple(null, null, TransferRangeMode.HEADER_RANGE))
                     add(Triple(null, null, TransferRangeMode.NO_RANGE))
+                    add(Triple(null, null, TransferRangeMode.QUERY_RANGE))
                 }
             }.distinct()
         } else {
@@ -1680,9 +1778,12 @@ class MediaDownloadManager(private val context: Context) {
                     code == HttpURLConnection.HTTP_PARTIAL ||
                     conn.getHeaderField("Accept-Ranges").equals("bytes", ignoreCase = true)
 
-                if (expectedTotal <= 0L && rangeMode != TransferRangeMode.QUERY_RANGE) {
+                val respContentLen = conn.contentLengthLong
+                if (respContentLen > chunkSize + 4096L && downloaded == 0L) {
+                    expectedTotal = respContentLen
+                } else if (expectedTotal <= 0L && rangeMode != TransferRangeMode.QUERY_RANGE) {
                     expectedTotal = parseContentRangeTotal(conn.getHeaderField("Content-Range"))
-                        ?: conn.contentLengthLong.takeIf { it > 0L && code == HttpURLConnection.HTTP_OK }
+                        ?: respContentLen.takeIf { it > 0L && code == HttpURLConnection.HTTP_OK }
                         ?: -1L
                 }
                 if (expectedTotal > 0L) {
@@ -2411,7 +2512,22 @@ class MediaDownloadManager(private val context: Context) {
                 result.putIfAbsent(opt.streamUrl, opt)
             }
         }
-        val list = result.values.take(8).toMutableList()
+        val rawList = result.values.take(8).toMutableList()
+        val capturedAud = rawList.firstOrNull {
+            it.isAudio && !it.isHls && (it.streamUrl.contains("googlevideo.com", true) || it.streamUrl.contains("videoplayback", true))
+        }
+        val list = rawList.map { opt ->
+            if (!opt.isAudio && !opt.isHls && opt.pairedAudioStreamUrl == null &&
+                capturedAud != null &&
+                (opt.streamUrl.contains("googlevideo.com", true) || opt.streamUrl.contains("videoplayback", true))
+            ) {
+                opt.copy(
+                    pairedAudioStreamUrl = capturedAud.streamUrl,
+                    pairedAudioMimeType = capturedAud.mimeType,
+                    label = "HD Video (MP4 + Sound)"
+                )
+            } else opt
+        }.toMutableList()
         val firstMp4 = list.firstOrNull { !it.isAudio && !it.isHls && it.pairedAudioStreamUrl == null && it.fileExtension in setOf("mp4", "m4v", "mov") }
         if (firstMp4 != null && list.none { it.isAudio }) {
             list += DownloadFormatOption(
@@ -3096,11 +3212,11 @@ class MediaDownloadManager(private val context: Context) {
         val isGoogleVideo = urlStr.contains("googlevideo.com", ignoreCase = true)
         val probeAttempts: List<Pair<URL, Map<String, String>>> = buildList {
             val base = URL(urlStr)
+            add(base to mapOf("Range" to "bytes=0-2047"))
+            add(base to emptyMap())
             if (isGoogleVideo) {
                 add(buildUrlWithRangeParam(base, 0L, 2047L) to emptyMap())
             }
-            add(base to mapOf("Range" to "bytes=0-2047"))
-            add(base to emptyMap())
         }
 
         for ((probeUrl, headers) in probeAttempts) {

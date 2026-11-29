@@ -251,7 +251,8 @@ fun PlayerScreen(
                 activity = it,
                 videoWidth = uiState.videoWidth,
                 videoHeight = uiState.videoHeight,
-                isPlaying = uiState.isPlaying
+                isPlaying = uiState.isPlaying,
+                autoEnter = false
             )
         }
     }
@@ -340,6 +341,11 @@ fun PlayerScreen(
     }
 
     val handleFloatingOverlayAction: () -> Unit = {
+        hudInteractionTick++
+        onEnterFloatingOverlay()
+    }
+
+    val handleSystemPipLongPress: () -> Unit = {
         hudInteractionTick++
         val enteredPip = activity?.let {
             PictureInPictureHelper.enterPip(
@@ -870,10 +876,7 @@ fun PlayerScreen(
                                             .combinedClickable(
                                                 role = Role.Button,
                                                 onClick = handleFloatingOverlayAction,
-                                                onLongClick = {
-                                                    hudInteractionTick++
-                                                    onEnterFloatingOverlay()
-                                                }
+                                                onLongClick = handleSystemPipLongPress
                                             )
                                             .testTag("player_pip_button")
                                     ) {

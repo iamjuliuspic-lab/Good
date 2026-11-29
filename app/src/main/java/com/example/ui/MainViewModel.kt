@@ -80,6 +80,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _autoFilledDownloadUrl = MutableStateFlow<String?>(null)
     val autoFilledDownloadUrl: StateFlow<String?> = _autoFilledDownloadUrl.asStateFlow()
 
+    private val _pendingSharedDownloadUrl = MutableStateFlow<String?>(null)
+    val pendingSharedDownloadUrl: StateFlow<String?> = _pendingSharedDownloadUrl.asStateFlow()
+
+    private val _pendingExternalMediaUris = MutableStateFlow<List<Uri>>(emptyList())
+    val pendingExternalMediaUris: StateFlow<List<Uri>> = _pendingExternalMediaUris.asStateFlow()
+
     val settings: StateFlow<AppSettingsState> = securePrefs.settingsState
 
     private val _securityPosture = MutableStateFlow(
@@ -242,6 +248,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun queueSharedDownloadUrl(url: String) {
+        val cleanUrl = MediaDownloadManager.extractFirstPublicUrl(url) ?: return
+        _pendingSharedDownloadUrl.value = cleanUrl
+    }
+
+    fun consumePendingSharedDownloadUrl(): String? {
+        val current = _pendingSharedDownloadUrl.value
+        _pendingSharedDownloadUrl.value = null
+        return current
+    }
+
+    fun queueExternalMediaUris(uris: List<Uri>) {
+        if (uris.isNotEmpty()) {
+            _pendingExternalMediaUris.value = uris
+        }
+    }
+
+    fun consumePendingExternalMediaUris(): List<Uri> {
+        val current = _pendingExternalMediaUris.value
+        _pendingExternalMediaUris.value = emptyList()
+        return current
+    }
+
     fun claimAutoClipboardUrl(url: String): Boolean {
         val normalized = MediaDownloadManager.extractFirstPublicUrl(url) ?: return false
         if (normalized == lastAutoClipboardUrl) return false
@@ -380,6 +409,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiMessages.tryEmit(app.getString(R.string.player_invalid_uri))
             } else {
                 onImportedFirst(imported.first())
+            }
+        }
+    }
+
+    fun importMediaQueue(uris: List<Uri>, onImportedQueue: (List<VideoEntity>) -> Unit = {}) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val imported = repository.importVideoUris(uris)
+            if (imported.isEmpty()) {
+                _uiMessages.tryEmit(app.getString(R.string.player_invalid_uri))
+            } else {
+                onImportedQueue(imported)
             }
         }
     }

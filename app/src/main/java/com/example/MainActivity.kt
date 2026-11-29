@@ -88,8 +88,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -98,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
@@ -221,13 +224,21 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIncomingIntent(intent)
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        val safeUri = UriSecurityValidator.extractSafePlayableUriFromIntent(this, intent) ?: return
-        mainViewModel.importVideos(listOf(safeUri)) { imported ->
-            playerViewModel.startPlayback(listOf(imported), 0)
+        if (intent == null) return
+        val textCandidates = UriSecurityValidator.extractSharedTextCandidatesFromIntent(intent)
+        val sharedUrl = textCandidates.firstNotNullOfOrNull { MediaDownloadManager.extractFirstPublicUrl(it) }
+        if (sharedUrl != null) {
+            mainViewModel.queueSharedDownloadUrl(sharedUrl)
+            return
+        }
+        val safeUris = UriSecurityValidator.extractSharedMediaUrisFromIntent(this, intent)
+        if (safeUris.isNotEmpty()) {
+            mainViewModel.queueExternalMediaUris(safeUris)
         }
     }
 
@@ -305,6 +316,8 @@ private fun FirstPlayRoot(
     val inspectionResult by mainViewModel.inspectionResult.collectAsStateWithLifecycle()
     val linkInspectError by mainViewModel.linkInspectError.collectAsStateWithLifecycle()
     val autoFilledDownloadUrl by mainViewModel.autoFilledDownloadUrl.collectAsStateWithLifecycle()
+    val pendingSharedDownloadUrl by mainViewModel.pendingSharedDownloadUrl.collectAsStateWithLifecycle()
+    val pendingExternalMediaUris by mainViewModel.pendingExternalMediaUris.collectAsStateWithLifecycle()
     val shareState by mainViewModel.shareState.collectAsStateWithLifecycle()
 
     val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
@@ -472,6 +485,12 @@ private fun FirstPlayRoot(
         }
     }
 
+    LaunchedEffect(pendingSharedDownloadUrl, pendingExternalMediaUris) {
+        if (pendingSharedDownloadUrl != null || pendingExternalMediaUris.isNotEmpty()) {
+            showSplash = false
+        }
+    }
+
     if (showSplash) {
         SplashScreen(onFinished = { showSplash = false })
         return
@@ -571,12 +590,41 @@ private fun FirstPlayRoot(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+        showInAppFloatingOverlay = false
         val target = queue.getOrNull(index)
         playerViewModel.startPlayback(queue, index)
         if (target?.isAudio == true) {
             navController.navigate(AudioPlayerRoute)
         } else {
             navController.navigate(PlayerRoute)
+        }
+    }
+
+    LaunchedEffect(showSplash, pendingSharedDownloadUrl) {
+        if (!showSplash && pendingSharedDownloadUrl != null) {
+            val sharedUrl = mainViewModel.consumePendingSharedDownloadUrl() ?: return@LaunchedEffect
+            if (onVideoPlayerRoute || onAudioPlayerRoute) {
+                navController.popBackStack()
+            }
+            navController.navigate(DownloadRoute) {
+                popUpTo(VideoRoute) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            mainViewModel.inspectDownloadLink(sharedUrl)
+        }
+    }
+
+    LaunchedEffect(showSplash, pendingExternalMediaUris) {
+        if (!showSplash && pendingExternalMediaUris.isNotEmpty()) {
+            val uris = mainViewModel.consumePendingExternalMediaUris()
+            if (uris.isNotEmpty()) {
+                mainViewModel.importMediaQueue(uris) { queue ->
+                    if (queue.isNotEmpty()) {
+                        startPlaybackQueue(queue, 0)
+                    }
+                }
+            }
         }
     }
 
@@ -637,10 +685,13 @@ private fun FirstPlayRoot(
                 }
             }
 
+            var rootContainerSize by remember { mutableStateOf(IntSize.Zero) }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
+                    .onSizeChanged { rootContainerSize = it }
             ) {
 
             NavHost(
@@ -1022,13 +1073,15 @@ private fun FirstPlayRoot(
                 )
             }
 
-            // Draggable In-App Floating Video Overlay Window (works on all devices & when system PiP is disabled)
+            // Draggable In-App Floating Video Overlay Window (stays inside FirstPlay across tabs & folders)
             val activeOverlayPlayer = playerInstance
             if (showInAppFloatingOverlay && !onVideoPlayerRoute && !onAudioPlayerRoute && !isInPictureInPicture && activeOverlayPlayer != null) {
                 FloatingOverlayVideoWindow(
                     player = activeOverlayPlayer,
                     isPlaying = playerUiState.isPlaying,
                     extColors = extColors,
+                    parentSize = rootContainerSize,
+                    bottomAnchorDp = if (useNavigationRail) 20f else 96f,
                     onTogglePlayPause = playerViewModel::togglePlayPause,
                     onExpand = {
                         showInAppFloatingOverlay = false
@@ -1160,13 +1213,28 @@ private fun FloatingOverlayVideoWindow(
     player: Player,
     isPlaying: Boolean,
     extColors: FirstPlayExtendedColors,
+    parentSize: IntSize,
+    bottomAnchorDp: Float,
     onTogglePlayPause: () -> Unit,
     onExpand: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val density = LocalDensity.current
+    var overlaySize by remember { mutableStateOf(IntSize.Zero) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
+
+    val edgeMarginPx = with(density) { 16.dp.toPx() }
+    val bottomAnchorPx = with(density) { bottomAnchorDp.dp.toPx() }
+    val minX = -edgeMarginPx * 0.5f
+    val maxX = if (parentSize.width > overlaySize.width && overlaySize.width > 0) {
+        (parentSize.width - overlaySize.width - edgeMarginPx * 1.5f).coerceAtLeast(0f)
+    } else 400f
+    val minY = if (parentSize.height > overlaySize.height && overlaySize.height > 0) {
+        -(parentSize.height - overlaySize.height - bottomAnchorPx - edgeMarginPx).coerceAtLeast(0f)
+    } else -600f
+    val maxY = (bottomAnchorPx - edgeMarginPx).coerceAtLeast(0f)
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -1174,14 +1242,20 @@ private fun FloatingOverlayVideoWindow(
         shadowElevation = 14.dp,
         border = BorderStroke(1.5.dp, extColors.accentPrimary),
         modifier = modifier
-            .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+            .offset {
+                IntOffset(
+                    offsetX.coerceIn(minX, maxX).roundToInt(),
+                    offsetY.coerceIn(minY, maxY).roundToInt()
+                )
+            }
             .width(204.dp)
             .aspectRatio(16f / 9f)
-            .pointerInput(Unit) {
+            .onSizeChanged { overlaySize = it }
+            .pointerInput(minX, maxX, minY, maxY) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
-                    offsetX += dragAmount.x
-                    offsetY += dragAmount.y
+                    offsetX = (offsetX + dragAmount.x).coerceIn(minX, maxX)
+                    offsetY = (offsetY + dragAmount.y).coerceIn(minY, maxY)
                 }
             }
             .testTag("floating_overlay_player")

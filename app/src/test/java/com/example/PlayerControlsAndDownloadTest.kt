@@ -106,9 +106,35 @@ class PlayerControlsAndDownloadTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Landscape").assertIsDisplayed()
 
-        // Long-press Floating Overlay triggers onEnterFloatingOverlay cleanly
-        composeRule.onNodeWithTag("player_pip_button").performTouchInput { longClick() }
+        // Single-tap Floating Overlay triggers onEnterFloatingOverlay directly (stays inside FirstPlay)
+        composeRule.onNodeWithTag("player_pip_button").performClick()
         composeRule.waitForIdle()
         assertEquals(1, floatingOverlayEntered)
+    }
+
+    @Test
+    fun `share sheet intent extraction handles youtube text shares and safe media stream uris`() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+
+        val ytShareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_SUBJECT, "Inspiring Speech")
+            putExtra(android.content.Intent.EXTRA_TEXT, "Inspiring Speech https://youtu.be/Qh_fxSjXdlk?si=abc123")
+        }
+        val texts = com.example.security.UriSecurityValidator.extractSharedTextCandidatesFromIntent(ytShareIntent)
+        val extracted = texts.firstNotNullOfOrNull { com.example.downloader.MediaDownloadManager.extractFirstPublicUrl(it) }
+        assertEquals("https://youtu.be/Qh_fxSjXdlk?si=abc123", extracted)
+
+        val validContentUri = android.net.Uri.parse("content://media/external/video/media/42")
+        val unsafeFileUri = android.net.Uri.parse("file:///sdcard/Download/secret.mp4")
+        val mediaShareIntent = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "video/*"
+            putParcelableArrayListExtra(
+                android.content.Intent.EXTRA_STREAM,
+                arrayListOf(validContentUri, unsafeFileUri)
+            )
+        }
+        val safeUris = com.example.security.UriSecurityValidator.extractSharedMediaUrisFromIntent(context, mediaShareIntent)
+        assertEquals(listOf(validContentUri), safeUris)
     }
 }

@@ -106,9 +106,66 @@ object UriSecurityValidator {
         }.getOrNull()
     }
 
+    fun extractSharedMediaUrisFromIntent(context: Context, intent: Intent?): List<Uri> {
+        if (intent == null) return emptyList()
+        val candidates = linkedSetOf<Uri>()
+        intent.data?.let { candidates += it }
+        @Suppress("DEPRECATION")
+        val singleStream = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        if (singleStream != null) {
+            candidates += singleStream
+        }
+        @Suppress("DEPRECATION")
+        val multipleStreams = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+        if (!multipleStreams.isNullOrEmpty()) {
+            candidates.addAll(multipleStreams.filterNotNull())
+        }
+        val clip = intent.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { candidates += it }
+            }
+        }
+        val intentMime = intent.type?.trim()?.lowercase(Locale.US).orEmpty()
+        val intentDeclaresMedia = intentMime.startsWith("video/") || intentMime.startsWith("audio/")
+        return candidates.filter { uri ->
+            if (isSupportedMediaUri(context, uri)) {
+                true
+            } else if (intentDeclaresMedia && isSafeContentUri(uri)) {
+                val name = queryDisplayName(context, uri) ?: uri.lastPathSegment.orEmpty()
+                val ext = name.substringAfterLast('.', "").lowercase(Locale.US)
+                ext.isEmpty() || ext == name.lowercase(Locale.US) ||
+                    ext in allowedVideoExtensions || ext in allowedAudioExtensions
+            } else {
+                false
+            }
+        }
+    }
+
+    fun extractSharedTextCandidatesFromIntent(intent: Intent?): List<String> {
+        if (intent == null) return emptyList()
+        val texts = linkedSetOf<String>()
+        intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            texts += it
+        }
+        intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            texts += it
+        }
+        intent.dataString?.trim()?.takeIf {
+            it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)
+        }?.let { texts += it }
+        val clip = intent.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    texts += it
+                }
+            }
+        }
+        return texts.toList()
+    }
+
     fun extractSafePlayableUriFromIntent(context: Context, intent: Intent?): Uri? {
-        if (intent == null) return null
-        val candidate = intent.data ?: return null
-        return if (isSupportedMediaUri(context, candidate)) candidate else null
+        return extractSharedMediaUrisFromIntent(context, intent).firstOrNull()
     }
 }
