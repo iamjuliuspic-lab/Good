@@ -101,6 +101,13 @@
     <string name="player_no_embedded_tracks">No embedded tracks detected</string>
     <string name="player_invalid_uri">Blocked unsafe or unsupported file URI.</string>
     <string name="player_rotate">Rotate</string>
+    <string name="player_rotate_auto_on">Auto-rotate ON</string>
+    <string name="player_rotate_auto_off">Auto-rotate OFF</string>
+    <string name="player_orientation_landscape">Landscape</string>
+    <string name="player_orientation_portrait">Portrait</string>
+    <string name="player_floating_overlay">Floating Overlay Player</string>
+    <string name="player_close_overlay">Close floating player</string>
+    <string name="player_expand_overlay">Expand to full player</string>
     <string name="player_equalizer_title">Equalizer</string>
 
     <!-- Audio Player Specific -->

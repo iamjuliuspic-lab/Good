@@ -101,6 +101,13 @@
     <string name="player_no_embedded_tracks">لا توجد مسارات مدمجة</string>
     <string name="player_invalid_uri">تم حظر رابط ملف غير آمن أو غير مدعوم.</string>
     <string name="player_rotate">تدوير</string>
+    <string name="player_rotate_auto_on">التدوير التلقائي مُفعّل</string>
+    <string name="player_rotate_auto_off">تم إيقاف التدوير التلقائي</string>
+    <string name="player_orientation_landscape">أفقي</string>
+    <string name="player_orientation_portrait">عمودي</string>
+    <string name="player_floating_overlay">مشغل عائم</string>
+    <string name="player_close_overlay">إغلاق المشغل العائم</string>
+    <string name="player_expand_overlay">توسيع المشغل</string>
     <string name="player_equalizer_title">معادل الصوت</string>
 
     <!-- Audio Player Specific -->

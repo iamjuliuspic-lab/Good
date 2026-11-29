@@ -103,10 +103,11 @@ object PictureInPictureHelper {
         activity: Activity,
         videoWidth: Int,
         videoHeight: Int,
-        isPlaying: Boolean
+        isPlaying: Boolean,
+        autoEnter: Boolean = isPlaying
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val params = buildParams(activity, videoWidth, videoHeight, isPlaying, autoEnter = false) ?: return
+        val params = buildParams(activity, videoWidth, videoHeight, isPlaying, autoEnter = autoEnter) ?: return
         runCatching { activity.setPictureInPictureParams(params) }
     }
 
@@ -117,6 +118,9 @@ object PictureInPictureHelper {
         isPlaying: Boolean = true
     ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        if (!activity.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            return false
+        }
         val params = buildParams(activity, videoWidth, videoHeight, isPlaying, autoEnter = false) ?: return false
         return runCatching {
             activity.enterPictureInPictureMode(params)

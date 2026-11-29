@@ -1,0 +1,114 @@
+package com.example
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.example.data.VideoEntity
+import com.example.player.EqualizerUiState
+import com.example.security.AppSettingsState
+import com.example.ui.PlayerUiState
+import com.example.ui.screens.PlayerScreen
+import com.example.ui.theme.FirstPlayTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PlayerControlsAndDownloadTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun `player screen shows rotate and floating overlay controls next to aspect button with tap and long press`() {
+        var floatingOverlayEntered = 0
+        val dummyVideo = VideoEntity(
+            id = 1L,
+            uriString = "content://media/external/video/media/1",
+            title = "Sample Video",
+            folderName = "Movies",
+            folderUriString = "imported:video",
+            durationMs = 60_000L,
+            fileSizeBytes = 1_000_000L
+        )
+        composeRule.setContent {
+            FirstPlayTheme(themeColorKey = "emerald", darkTheme = true) {
+                PlayerScreen(
+                    player = null,
+                    uiState = PlayerUiState(
+                        currentVideo = dummyVideo,
+                        queue = listOf(dummyVideo),
+                        durationMs = 60_000L,
+                        isPlaying = false
+                    ),
+                    settings = AppSettingsState(),
+                    eqState = EqualizerUiState(),
+                    isInPictureInPicture = false,
+                    onBack = {},
+                    onTogglePlayPause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onJumpToQueueIndex = {},
+                    onSeekTo = {},
+                    onSeekBy = {},
+                    onCycleSpeed = {},
+                    onSetSpeed = {},
+                    onCycleAspectRatio = {},
+                    onToggleKidsLock = {},
+                    onToggleAbLoop = {},
+                    onPickSubtitleFile = {},
+                    onAdjustSubtitleOffset = {},
+                    onResetSubtitleOffset = {},
+                    onSetSubtitleFontSize = {},
+                    onSetSubtitleColor = {},
+                    onSetSubtitleBgOpacity = {},
+                    onSetSubtitleBottomOffsetDp = {},
+                    onToggleBackgroundAudio = {},
+                    onSelectEmbeddedTrack = {},
+                    onToggleEqualizer = {},
+                    onSelectEqPreset = {},
+                    onSetEqBand = { _, _ -> },
+                    onToggleVoiceOver = {},
+                    onSelectVoiceOverLanguage = {},
+                    onSelectVoiceOverProvider = {},
+                    onSelectVoiceOverVoice = {},
+                    onSetVoiceOverOrigVol = {},
+                    onSetVoiceOverTransVol = {},
+                    onSetVoiceOverRate = {},
+                    onTestVoiceOver = {},
+                    onConfirmOnlineTranslation = {},
+                    onDismissOnlineTranslation = {},
+                    onEnterFloatingOverlay = { floatingOverlayEntered++ }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("player_aspect_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_rotate_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_pip_button").assertIsDisplayed()
+
+        // Long-press Rotate toggles Auto-rotate ON
+        composeRule.onNodeWithTag("player_rotate_button").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Auto-rotate ON").assertIsDisplayed()
+
+        // Tap Rotate switches to manual Landscape/Portrait
+        composeRule.onNodeWithTag("player_rotate_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Landscape").assertIsDisplayed()
+
+        // Long-press Floating Overlay triggers onEnterFloatingOverlay cleanly
+        composeRule.onNodeWithTag("player_pip_button").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        assertEquals(1, floatingOverlayEntered)
+    }
+}

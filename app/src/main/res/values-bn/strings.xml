@@ -101,6 +101,13 @@
     <string name="player_no_embedded_tracks">কোনো এম্বেডেড ট্র্যাক পাওয়া যায়নি</string>
     <string name="player_invalid_uri">অনিরাপদ বা অসমর্থিত ফাইল URI ব্লক করা হয়েছে।</string>
     <string name="player_rotate">ঘোরান</string>
+    <string name="player_rotate_auto_on">অটো-রোটেট চালু</string>
+    <string name="player_rotate_auto_off">অটো-রোটেট বন্ধ</string>
+    <string name="player_orientation_landscape">ল্যান্ডস্কেপ</string>
+    <string name="player_orientation_portrait">পোর্ট্রেট</string>
+    <string name="player_floating_overlay">ফ্লোটিং ওভারলে প্লেয়ার</string>
+    <string name="player_close_overlay">ফ্লোটিং প্লেয়ার বন্ধ করুন</string>
+    <string name="player_expand_overlay">বড় স্ক্রিনে দেখুন</string>
     <string name="player_equalizer_title">ইকুয়ালাইজার</string>
 
     <!-- Audio Player Specific -->
