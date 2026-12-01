@@ -19,6 +19,10 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  androidResources {
+    localeFilters += listOf("en", "bn", "ar")
+  }
+
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
@@ -67,8 +71,17 @@ android {
     includeInBundle = true
   }
   packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
     resources {
-      excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin")
+      excludes += listOf(
+        "/META-INF/{AL2.0,LGPL2.1}",
+        "DebugProbesKt.bin",
+        "kotlin-tooling-metadata.json",
+        "META-INF/versions/**",
+        "**/*.proto"
+      )
     }
   }
 }
@@ -108,8 +121,9 @@ dependencies {
   implementation(libs.androidx.camera.camera2)
   implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.camera.view)
-  implementation(libs.androidx.camera.mlkit.vision)
-  implementation(libs.google.mlkit.barcode.scanning)
+  // Replaced ML Kit barcode scanner with zxing-core to cut ~22 MB of native libraries/models
+  // implementation(libs.androidx.camera.mlkit.vision)
+  // implementation(libs.google.mlkit.barcode.scanning)
   implementation(libs.google.zxing.core)
 
   testImplementation(libs.androidx.compose.ui.test.junit4)

@@ -204,7 +204,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 }
-                val navStyle = if (settings.isDarkMode) {
+                val navStyle = if (settings.isDarkMode || isOnVideoPlayerScreen) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(

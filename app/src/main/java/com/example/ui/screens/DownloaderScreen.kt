@@ -757,6 +757,12 @@ private fun InAppWebDetectorDialog(
                             WebView(ctx).apply {
                                 fun recordUrlOnUi(raw: String?) {
                                     if (raw.isNullOrBlank()) return
+                                    val rawLower = raw.lowercase()
+                                    if ((rawLower.contains("googlevideo.com") || rawLower.contains("videoplayback")) &&
+                                        (rawLower.contains("sabr=1") || rawLower.contains("ump=1"))
+                                    ) {
+                                        return
+                                    }
                                     val cleanUrl = MediaDownloadManager.sanitizeCapturedMediaUrl(raw)
                                     if (MediaDownloadManager.isLikelyMediaNetworkUrl(cleanUrl)) {
                                         post {
@@ -811,7 +817,9 @@ private fun InAppWebDetectorDialog(
                                         view: WebView?,
                                         request: WebResourceRequest?
                                     ): WebResourceResponse? {
-                                        recordUrlOnUi(request?.url?.toString())
+                                        if (request?.method.equals("GET", ignoreCase = true)) {
+                                            recordUrlOnUi(request?.url?.toString())
+                                        }
                                         return super.shouldInterceptRequest(view, request)
                                     }
 

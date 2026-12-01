@@ -109,6 +109,8 @@
     <string name="player_close_overlay">Close floating player</string>
     <string name="player_expand_overlay">Expand to full player</string>
     <string name="player_equalizer_title">Equalizer</string>
+    <string name="player_toggle_quick_tools">Toggle quick tools</string>
+    <string name="player_queue_button">Playing queue</string>
 
     <!-- Audio Player Specific -->
     <string name="audio_bg_ready">Background Play</string>

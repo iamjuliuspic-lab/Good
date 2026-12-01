@@ -7,8 +7,6 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.mlkit.vision.MlKitAnalyzer
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
@@ -106,9 +104,12 @@ import com.example.sharing.DiscoveredPeer
 import com.example.sharing.ShareSessionState
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.LocalFirstPlayColors
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.PlanarYUVLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
+import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -784,6 +785,13 @@ private fun QrCameraScannerDialog(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var alreadyHandled by remember { mutableStateOf(false) }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            analysisExecutor.shutdown()
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -800,29 +808,46 @@ private fun QrCameraScannerDialog(
                     val cameraController = LifecycleCameraController(ctx).apply {
                         setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
                     }
-                    val options = BarcodeScannerOptions.Builder()
-                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                        .build()
-                    val scanner = BarcodeScanning.getClient(options)
-                    val executor = ContextCompat.getMainExecutor(ctx)
-                    cameraController.setImageAnalysisAnalyzer(
-                        executor,
-                        MlKitAnalyzer(
-                            listOf(scanner),
-                            ImageAnalysis.COORDINATE_SYSTEM_VIEW_REFERENCED,
-                            executor
-                        ) { result ->
-                            if (alreadyHandled) return@MlKitAnalyzer
-                            val raw = result?.getValue(scanner)
-                                ?.firstOrNull()
-                                ?.rawValue
+                    val qrReader = QRCodeReader()
+                    val decodeHints = mapOf(DecodeHintType.TRY_HARDER to true)
+                    val mainExecutor = ContextCompat.getMainExecutor(ctx)
+                    cameraController.setImageAnalysisAnalyzer(analysisExecutor) { imageProxy ->
+                        try {
+                            if (alreadyHandled) return@setImageAnalysisAnalyzer
+                            val yPlane = imageProxy.planes.firstOrNull() ?: return@setImageAnalysisAnalyzer
+                            val width = imageProxy.width
+                            val height = imageProxy.height
+                            if (width <= 0 || height <= 0) return@setImageAnalysisAnalyzer
+                            val rowStride = yPlane.rowStride
+                            val buffer = yPlane.buffer
+                            val yBytes = ByteArray(width * height)
+                            if (rowStride == width && buffer.remaining() >= yBytes.size) {
+                                buffer.get(yBytes)
+                            } else {
+                                val rowBuf = ByteArray(rowStride)
+                                for (row in 0 until height) {
+                                    val pos = row * rowStride
+                                    if (pos >= buffer.limit()) break
+                                    buffer.position(pos)
+                                    val toRead = minOf(rowStride, buffer.remaining())
+                                    buffer.get(rowBuf, 0, toRead)
+                                    System.arraycopy(rowBuf, 0, yBytes, row * width, minOf(width, toRead))
+                                }
+                            }
+                            val source = PlanarYUVLuminanceSource(yBytes, width, height, 0, 0, width, height, false)
+                            val bitmap = BinaryBitmap(HybridBinarizer(source))
+                            val raw = runCatching { qrReader.decode(bitmap, decodeHints).text }
+                                .also { qrReader.reset() }
+                                .getOrNull()
                                 ?.takeIf { it.startsWith("firstplay://share") }
                             if (raw != null) {
                                 alreadyHandled = true
-                                onQrDetected(raw)
+                                mainExecutor.execute { onQrDetected(raw) }
                             }
+                        } finally {
+                            imageProxy.close()
                         }
-                    )
+                    }
                     cameraController.bindToLifecycle(lifecycleOwner)
                     previewView.controller = cameraController
                     previewView

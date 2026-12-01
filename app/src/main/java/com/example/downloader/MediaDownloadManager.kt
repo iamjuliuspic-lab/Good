@@ -13,6 +13,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -44,6 +45,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -430,10 +432,29 @@ class MediaDownloadManager(private val context: Context) {
             sendOriginReferer = false,
             sendRefererOnStream = false
         )
+        val webSafariClient = YouTubeClientProfile(
+            name = "WEB",
+            clientId = "1",
+            version = "2.20250312.04.00",
+            userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+            extraClientJson = """"browserName":"Safari","browserVersion":"17.4","osName":"Macintosh","osVersion":"10_15_7"""",
+            sendOriginReferer = true,
+            sendRefererOnStream = true,
+            preferHlsFromClient = true
+        )
+        val tvHtml5Client = YouTubeClientProfile(
+            name = "TVHTML5",
+            clientId = "7",
+            version = "7.20250312.16.00",
+            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+            extraClientJson = """"platform":"TV"""",
+            sendOriginReferer = true,
+            sendRefererOnStream = true
+        )
         val clients = if (preferHlsFirst) {
-            listOf(iosClient, iosLegacyClient, androidVrLatestClient, androidVrClient, androidVrLegacyClient, tvEmbedClient, webEmbedClient, androidClient)
+            listOf(iosClient, iosLegacyClient, webSafariClient, androidVrLatestClient, androidVrClient, androidVrLegacyClient, tvEmbedClient, tvHtml5Client, webEmbedClient, androidClient)
         } else {
-            listOf(androidVrLatestClient, iosClient, androidVrClient, androidVrLegacyClient, iosLegacyClient, tvEmbedClient, webEmbedClient, androidClient)
+            listOf(androidVrLatestClient, iosClient, androidVrClient, webSafariClient, androidVrLegacyClient, iosLegacyClient, tvEmbedClient, tvHtml5Client, webEmbedClient, androidClient)
         }
 
         var fallbackTitle = "YouTube Video ($videoId)"
@@ -1580,22 +1601,22 @@ class MediaDownloadManager(private val context: Context) {
         }
 
         if (isYouTubeHost(sourceHost)) {
-            inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = true)?.let { res ->
-                collected += pickBestMatch(res.options)
+            val hlsAndDirect = inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = true)
+            if (hlsAndDirect != null) {
+                val matched = pickBestMatch(hlsAndDirect.options)
+                collected += matched.filter { it.isHls }.take(2)
+                collected += matched.filter { !it.isHls && it.pairedAudioStreamUrl == null }.take(1)
             }
-            // Also include any zero-mux progressive MP4 candidate as an extra fallback
-            if (collected.none { !it.isHls && it.pairedAudioStreamUrl == null && !it.isAudio }) {
-                inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = false)?.let { res ->
-                    collected += pickBestMatch(res.options).filter { !it.isHls && it.pairedAudioStreamUrl == null }
+            val videoId = extractYouTubeVideoId(task.sourceUrl)
+            val failedWasWebView = failedOption.id.startsWith("yt_wv_")
+            if (videoId != null && !failedWasWebView) {
+                extractYouTubeWithWebView(videoId, task.sourceUrl, sourceHost, task.title)?.let { webRes ->
+                    collected += pickBestMatch(webRes.options).take(3)
                 }
             }
-            // Always try WebView two-pass capture (with live PO tokens) if no HLS or if primary was non-WebView
-            val videoId = extractYouTubeVideoId(task.sourceUrl)
-            val failedWasWebView = !failedOption.cookieHeader.isNullOrBlank() &&
-                failedOption.refererUrl?.contains("youtube.com", ignoreCase = true) == true
-            if (videoId != null && (collected.none { it.isHls } || !failedWasWebView)) {
-                extractYouTubeWithWebView(videoId, task.sourceUrl, sourceHost, task.title)?.let { webRes ->
-                    collected += pickBestMatch(webRes.options)
+            if (collected.none { !it.isHls && it.pairedAudioStreamUrl == null && !it.isAudio }) {
+                inspectYouTubeUrl(task.sourceUrl, sourceHost, preferHlsFirst = false)?.let { res ->
+                    collected += pickBestMatch(res.options).filter { !it.isHls && it.pairedAudioStreamUrl == null }.take(2)
                 }
             }
         } else if (isDailymotionHost(sourceHost)) {
@@ -1608,7 +1629,7 @@ class MediaDownloadManager(private val context: Context) {
             }
         }
 
-        return collected.distinctBy { "${it.streamUrl}|${it.isHls}|${it.pairedAudioStreamUrl.orEmpty()}" }.take(6)
+        return collected.distinctBy { "${it.streamUrl}|${it.isHls}|${it.pairedAudioStreamUrl.orEmpty()}" }.take(8)
     }
 
     private fun verifyDownloadedMediaFileValid(file: File) {
@@ -1665,17 +1686,17 @@ class MediaDownloadManager(private val context: Context) {
         val strategies = if (isGoogleVideo) {
             buildList {
                 add(Triple(userAgent, refererUrl, TransferRangeMode.HEADER_RANGE))
-                add(Triple(userAgent, refererUrl, TransferRangeMode.NO_RANGE))
                 add(Triple(userAgent, refererUrl, TransferRangeMode.QUERY_RANGE))
+                add(Triple(userAgent, refererUrl, TransferRangeMode.NO_RANGE))
                 if (refererUrl != null) {
                     add(Triple(userAgent, null, TransferRangeMode.HEADER_RANGE))
-                    add(Triple(userAgent, null, TransferRangeMode.NO_RANGE))
                     add(Triple(userAgent, null, TransferRangeMode.QUERY_RANGE))
+                    add(Triple(userAgent, null, TransferRangeMode.NO_RANGE))
                 }
                 if (userAgent != null) {
                     add(Triple(null, null, TransferRangeMode.HEADER_RANGE))
-                    add(Triple(null, null, TransferRangeMode.NO_RANGE))
                     add(Triple(null, null, TransferRangeMode.QUERY_RANGE))
+                    add(Triple(null, null, TransferRangeMode.NO_RANGE))
                 }
             }.distinct()
         } else {
@@ -2521,8 +2542,8 @@ class MediaDownloadManager(private val context: Context) {
         for (opt in options) {
             if (opt.isHls) {
                 val hlsExpanded = runCatching {
-                    val text = fetchTextSafe(opt.streamUrl, refererUrl)
-                    expandHlsOptions(opt.streamUrl, text, refererUrl)
+                    val text = fetchTextSafe(opt.streamUrl, refererUrl, opt.userAgent, opt.cookieHeader)
+                    expandHlsOptions(opt.streamUrl, text, refererUrl, opt.userAgent, opt.cookieHeader)
                 }.getOrDefault(emptyList())
                 if (hlsExpanded.isNotEmpty()) {
                     hlsExpanded.forEach { variant ->
@@ -2698,48 +2719,36 @@ class MediaDownloadManager(private val context: Context) {
     ): LinkInspectionResult? {
         if (Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) return null
         val watchUrl = "https://m.youtube.com/watch?v=$videoId"
-        // Pass 1: Force HTML5 progressive fallback (disables MSE so player writes direct MP4+Audio URL to <video src>)
-        val progressiveSniff = sniffStreamsWithWebView(
-            pageUrl = watchUrl,
-            fallbackTitle = fallbackTitle,
-            disableMediaSource = true,
-            timeoutMs = 11_000L
+        val iphoneSafariUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+        val passes = listOf(
+            Triple(iphoneSafariUa, true, 10_000L),
+            Triple<String?, Boolean, Long>(null, true, 10_000L),
+            Triple<String?, Boolean, Long>(null, false, 11_000L)
         )
-        if (progressiveSniff.options.isNotEmpty()) {
-            val expanded = expandDiscoveredStreams(progressiveSniff.options, watchUrl)
-            val verified = filterAndEnrichValidStreams(expanded)
-            if (verified.isNotEmpty()) {
-                return LinkInspectionResult(
-                    sourceUrl = sourceUrl,
-                    title = progressiveSniff.title.ifBlank { fallbackTitle },
-                    hostLabel = hostLabel,
-                    options = verified.sortedWith(
-                        compareBy<DownloadFormatOption> { it.isAudio }
-                            .thenByDescending { extractResolutionNumber(it.qualityBadge) }
+        var bestTitle = fallbackTitle
+        for ((ua, disableMse, timeout) in passes) {
+            val sniff = sniffStreamsWithWebView(
+                pageUrl = watchUrl,
+                fallbackTitle = bestTitle,
+                disableMediaSource = disableMse,
+                timeoutMs = timeout,
+                customUserAgent = ua
+            )
+            if (sniff.title.isNotBlank()) bestTitle = sniff.title
+            if (sniff.options.isNotEmpty()) {
+                val expanded = expandDiscoveredStreams(sniff.options, watchUrl)
+                val verified = filterAndEnrichValidStreams(expanded)
+                if (verified.isNotEmpty()) {
+                    return LinkInspectionResult(
+                        sourceUrl = sourceUrl,
+                        title = bestTitle,
+                        hostLabel = hostLabel,
+                        options = verified.sortedWith(
+                            compareBy<DownloadFormatOption> { it.isAudio }
+                                .thenByDescending { extractResolutionNumber(it.qualityBadge) }
+                        )
                     )
-                )
-            }
-        }
-        // Pass 2: Standard MSE playback capture with live BotGuard PO tokens
-        val mseSniff = sniffStreamsWithWebView(
-            pageUrl = watchUrl,
-            fallbackTitle = progressiveSniff.title.ifBlank { fallbackTitle },
-            disableMediaSource = false,
-            timeoutMs = 12_000L
-        )
-        if (mseSniff.options.isNotEmpty()) {
-            val expanded = expandDiscoveredStreams(mseSniff.options, watchUrl)
-            val verified = filterAndEnrichValidStreams(expanded)
-            if (verified.isNotEmpty()) {
-                return LinkInspectionResult(
-                    sourceUrl = sourceUrl,
-                    title = mseSniff.title.ifBlank { fallbackTitle },
-                    hostLabel = hostLabel,
-                    options = verified.sortedWith(
-                        compareBy<DownloadFormatOption> { it.isAudio }
-                            .thenByDescending { extractResolutionNumber(it.qualityBadge) }
-                    )
-                )
+                }
             }
         }
         return null
@@ -2752,7 +2761,8 @@ class MediaDownloadManager(private val context: Context) {
         pageUrl: String,
         fallbackTitle: String,
         disableMediaSource: Boolean = false,
-        timeoutMs: Long = 14_000L
+        timeoutMs: Long = 14_000L,
+        customUserAgent: String? = null
     ): SniffResult {
         if (Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
             return SniffResult(fallbackTitle, emptyList())
@@ -2782,10 +2792,29 @@ class MediaDownloadManager(private val context: Context) {
         }
 
         fun recordCandidate(raw: String) {
+            val rawLower = raw.lowercase(Locale.US)
+            if ((rawLower.contains("googlevideo.com") || rawLower.contains("videoplayback")) &&
+                (rawLower.contains("sabr=1") || rawLower.contains("ump=1"))
+            ) {
+                return
+            }
             val cleanUrl = sanitizeCapturedMediaUrl(raw)
             if (isLikelyMediaNetworkUrl(cleanUrl) && !capturedUrls.contains(cleanUrl)) {
                 capturedUrls.add(cleanUrl)
             }
+        }
+
+        fun hasReadyMediaSet(): Boolean {
+            if (capturedUrls.isEmpty()) return false
+            val hasNonYt = capturedUrls.any { !it.contains("googlevideo.com", true) && !it.contains("videoplayback", true) }
+            if (hasNonYt) return true
+            val opts = capturedUrls.mapNotNull { buildYouTubeCapturedOption(it, pageUrl, webViewUa, null) }
+            val hasProgressive = opts.any { opt ->
+                val itag = runCatching { Uri.parse(opt.streamUrl).getQueryParameter("itag")?.toIntOrNull() }.getOrNull()
+                itag in setOf(18, 22, 37, 38, 43, 59, 78)
+            }
+            if (hasProgressive) return true
+            return opts.any { !it.isAudio } && opts.any { it.isAudio }
         }
 
         val result = withTimeoutOrNull(timeoutMs) {
@@ -2793,11 +2822,20 @@ class MediaDownloadManager(private val context: Context) {
                 runCatching {
                     val webView = WebView(context.applicationContext)
                     webViewRef = webView
-                    webViewUa = webView.settings.userAgentString.takeIf { it.isNotBlank() } ?: defaultBrowserUserAgent
+                    if (!customUserAgent.isNullOrBlank()) {
+                        webView.settings.userAgentString = customUserAgent
+                    }
+                    webViewUa = customUserAgent?.takeIf { it.isNotBlank() }
+                        ?: webView.settings.userAgentString.takeIf { it.isNotBlank() }
+                        ?: defaultBrowserUserAgent
                     runCatching {
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
                         cm.setAcceptThirdPartyCookies(webView, true)
+                        if (pageUrl.contains("youtube.com", ignoreCase = true)) {
+                            cm.setCookie("https://.youtube.com", "SOCS=CAESHAgBEhJnd3NfMjAyNDA4MTUtMF9SQzIaAmVuIAEaBgiA_LyaBg; Path=/; Domain=.youtube.com")
+                            cm.setCookie("https://m.youtube.com", "PREF=f6=40000000&hl=en; Path=/; Domain=.youtube.com")
+                        }
                     }
                     webView.settings.apply {
                         javaScriptEnabled = true
@@ -2807,6 +2845,10 @@ class MediaDownloadManager(private val context: Context) {
                         allowContentAccess = false
                         mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     }
+                    val wSpec = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+                    val hSpec = View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY)
+                    webView.measure(wSpec, hSpec)
+                    webView.layout(0, 0, 1080, 1920)
                     webView.addJavascriptInterface(
                         object {
                             @JavascriptInterface
@@ -2835,6 +2877,7 @@ class MediaDownloadManager(private val context: Context) {
                         }
                     }
                     val hookJs = buildSnifferHookJavaScript(autoPlayHint = true, disableMediaSource = disableMediaSource)
+                    val earlyMsePatchTag = """<script>(function(){try{Object.defineProperty(window,'MediaSource',{configurable:true,get:function(){return undefined;},set:function(){}});Object.defineProperty(window,'ManagedMediaSource',{configurable:true,get:function(){return undefined;},set:function(){}});Object.defineProperty(window,'WebKitMediaSource',{configurable:true,get:function(){return undefined;},set:function(){}});}catch(_){}})();</script>"""
                     webView.webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             val u = request?.url?.toString() ?: return true
@@ -2846,7 +2889,48 @@ class MediaDownloadManager(private val context: Context) {
                             request: WebResourceRequest?
                         ): WebResourceResponse? {
                             val reqUrl = request?.url?.toString() ?: return null
-                            recordCandidate(reqUrl)
+                            val method = request.method.orEmpty()
+                            if (method.equals("GET", ignoreCase = true)) {
+                                recordCandidate(reqUrl)
+                            }
+                            if (disableMediaSource &&
+                                request.isForMainFrame &&
+                                method.equals("GET", ignoreCase = true) &&
+                                reqUrl.contains("youtube.com/watch", ignoreCase = true)
+                            ) {
+                                val patchedResp = runCatching {
+                                    val cookieStr = CookieManager.getInstance().getCookie(reqUrl)
+                                    val conn = openSafeConnectionWithRedirects(
+                                        initialUrl = URL(reqUrl),
+                                        method = "GET",
+                                        refererUrl = "https://m.youtube.com/",
+                                        connectTimeoutMs = 6000,
+                                        readTimeoutMs = 8000,
+                                        customUserAgent = webViewUa,
+                                        cookieHeader = cookieStr
+                                    )
+                                    try {
+                                        if (conn.responseCode !in 200..299) return@runCatching null
+                                        val ct = conn.contentType.orEmpty()
+                                        if (!ct.contains("html", ignoreCase = true)) return@runCatching null
+                                        val html = readLimitedText(conn, 2_500_000)
+                                        val headMatch = Regex("""<head[^>]*>""", RegexOption.IGNORE_CASE).find(html)
+                                        val patchedHtml = if (headMatch != null) {
+                                            html.substring(0, headMatch.range.last + 1) + earlyMsePatchTag + html.substring(headMatch.range.last + 1)
+                                        } else {
+                                            earlyMsePatchTag + html
+                                        }
+                                        WebResourceResponse(
+                                            "text/html",
+                                            "UTF-8",
+                                            ByteArrayInputStream(patchedHtml.toByteArray(Charsets.UTF_8))
+                                        )
+                                    } finally {
+                                        conn.disconnect()
+                                    }
+                                }.getOrNull()
+                                if (patchedResp != null) return patchedResp
+                            }
                             return super.shouldInterceptRequest(view, request)
                         }
 
@@ -2861,15 +2945,15 @@ class MediaDownloadManager(private val context: Context) {
                                 override fun run() {
                                     if (deferred.isCompleted) return
                                     ticks++
-                                    if (capturedUrls.isNotEmpty()) {
+                                    if (hasReadyMediaSet()) {
                                         if (settledAtMs == 0L) {
                                             settledAtMs = System.currentTimeMillis()
                                         }
-                                        if (System.currentTimeMillis() - settledAtMs >= 1300L || ticks >= 18) {
+                                        if (System.currentTimeMillis() - settledAtMs >= 1600L || ticks >= 22) {
                                             deferred.complete(SniffResult(capturedTitle, buildSniffOptions()))
                                             return
                                         }
-                                    } else if (ticks >= 18) {
+                                    } else if (ticks >= 22) {
                                         deferred.complete(SniffResult(capturedTitle, buildSniffOptions()))
                                         return
                                     }
@@ -3414,7 +3498,9 @@ class MediaDownloadManager(private val context: Context) {
                 cookieHeader = cookieHeader
             )
             try {
-                if (conn.responseCode !in 200..299) return@runCatching false
+                val code = conn.responseCode
+                if (code == 416) return@runCatching true
+                if (code !in 200..299) return@runCatching false
                 val buf = ByteArray(256)
                 var readTotal = 0
                 conn.inputStream.use { inp ->
@@ -3441,9 +3527,10 @@ class MediaDownloadManager(private val context: Context) {
         val probeAttempts: List<Triple<URL, Map<String, String>, Boolean>> = buildList {
             val base = URL(urlStr)
             add(Triple(base, mapOf("Range" to "bytes=0-2047"), false))
-            add(Triple(base, emptyMap(), false))
             if (isGoogleVideo) {
                 add(Triple(buildUrlWithRangeParam(base, 0L, 2047L), emptyMap(), true))
+            } else {
+                add(Triple(base, emptyMap(), false))
             }
         }
 
@@ -3502,7 +3589,7 @@ class MediaDownloadManager(private val context: Context) {
                         }
                     }
                     val mediaMime = ct.takeIf { it.startsWith("video/") || it.startsWith("audio/") }
-                    val midOk = if (isGoogleVideo && totalLen > 131_072L && (headers.containsKey("Range") || isQueryRange)) {
+                    val midOk = if (isGoogleVideo && (totalLen <= 0L || totalLen > 131_072L)) {
                         verifyGoogleVideoMidStream(URL(urlStr), refererUrl, userAgent, cookieHeader, isQueryRange)
                     } else true
                     ProbeResult(
@@ -3548,31 +3635,39 @@ class MediaDownloadManager(private val context: Context) {
                 if (acceptIdentity) {
                     setRequestProperty("Accept-Encoding", "identity")
                 }
+                val isGoogleVideoHost = current.host.orEmpty().contains("googlevideo.com", ignoreCase = true)
                 if (!refererUrl.isNullOrBlank()) {
-                    setRequestProperty("Referer", refererUrl)
-                    if (current.host.orEmpty().contains("googlevideo.com", ignoreCase = true)) {
+                    if (isGoogleVideoHost) {
                         runCatching {
                             val ref = URL(refererUrl)
-                            setRequestProperty("Origin", "${ref.protocol}://${ref.authority}")
+                            val origin = "${ref.protocol}://${ref.authority}"
+                            setRequestProperty("Origin", origin)
+                            setRequestProperty("Referer", "$origin/")
                         }
+                    } else {
+                        setRequestProperty("Referer", refererUrl)
                     }
                 }
-                val resolvedCookie = buildString {
-                    if (!cookieHeader.isNullOrBlank()) append(cookieHeader)
-                    if (cookieJar != null && cookieJar.isNotEmpty()) {
-                        val jarStr = formatCookieJarHeader(cookieJar)
-                        if (!jarStr.isNullOrBlank()) {
-                            if (isNotEmpty()) append("; ")
-                            append(jarStr)
-                        }
-                    } else if (!isRobolectric && !current.host.orEmpty().contains("googlevideo.com", ignoreCase = true)) {
-                        runCatching { CookieManager.getInstance().getCookie(current.toString()) }
-                            .getOrNull()?.takeIf { it.isNotBlank() }?.let { cmCookie ->
+                val resolvedCookie = if (isGoogleVideoHost) {
+                    ""
+                } else {
+                    buildString {
+                        if (!cookieHeader.isNullOrBlank()) append(cookieHeader)
+                        if (cookieJar != null && cookieJar.isNotEmpty()) {
+                            val jarStr = formatCookieJarHeader(cookieJar)
+                            if (!jarStr.isNullOrBlank()) {
                                 if (isNotEmpty()) append("; ")
-                                append(cmCookie)
+                                append(jarStr)
                             }
-                    }
-                }.trim()
+                        } else if (!isRobolectric) {
+                            runCatching { CookieManager.getInstance().getCookie(current.toString()) }
+                                .getOrNull()?.takeIf { it.isNotBlank() }?.let { cmCookie ->
+                                    if (isNotEmpty()) append("; ")
+                                    append(cmCookie)
+                                }
+                        }
+                    }.trim()
+                }
                 if (resolvedCookie.isNotEmpty()) {
                     setRequestProperty("Cookie", resolvedCookie)
                 }
@@ -3776,6 +3871,9 @@ class MediaDownloadManager(private val context: Context) {
         fun isLikelyMediaNetworkUrl(rawUrl: String): Boolean {
             val lower = rawUrl.lowercase(Locale.US)
             if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
+            if ((lower.contains("googlevideo.com") || lower.contains("videoplayback")) &&
+                (lower.contains("sabr=1") || lower.contains("ump=1"))
+            ) return false
             if (lower.endsWith(".js") || lower.endsWith(".css") || lower.endsWith(".png") ||
                 lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") ||
                 lower.endsWith(".svg") || lower.endsWith(".woff2") ||
@@ -3844,11 +3942,28 @@ class MediaDownloadManager(private val context: Context) {
                   function scanDom() {
                     try {
                       emitTitle();
+                      var sd = window.ytInitialPlayerResponse && window.ytInitialPlayerResponse.streamingData;
+                      if (sd && Array.isArray(sd.formats)) {
+                        for (var f = 0; f < sd.formats.length; f++) {
+                          if (sd.formats[f] && sd.formats[f].url) emit(sd.formats[f].url);
+                        }
+                      }
                       var els = document.querySelectorAll('video, source, audio');
                       for (var i = 0; i < els.length; i++) {
                         var el = els[i];
                         var s = el.currentSrc || el.src || el.getAttribute('data-src');
                         if (s) emit(s);
+                        if (!el.__fpBound) {
+                          el.__fpBound = true;
+                          el.addEventListener('loadstart', function() {
+                            var cs = this.currentSrc || this.src;
+                            if (cs) emit(cs);
+                          });
+                          el.addEventListener('loadedmetadata', function() {
+                            var cs = this.currentSrc || this.src;
+                            if (cs) emit(cs);
+                          });
+                        }
                         ${if (autoPlayHint) "if (el.tagName === 'VIDEO' && el.paused) { try { el.muted = true; el.play().catch(function(){}); } catch(_) {} }" else ""}
                       }
                       ${if (autoPlayHint) "try { var btn = document.querySelector('.ytp-large-play-button, button[aria-label*=\"Play\" i], ytm-play-button-renderer button'); if (btn) btn.click(); } catch(_) {}" else ""}
