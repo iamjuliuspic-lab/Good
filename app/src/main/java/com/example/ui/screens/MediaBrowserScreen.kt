@@ -49,7 +49,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.Folder
@@ -306,18 +306,16 @@ fun MediaBrowserScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(11.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            color = com.example.ui.theme.SoftFrostSurface,
                             shadowElevation = 2.dp,
-                            border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.35f)),
+                            border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.38f)),
                             modifier = Modifier.size(36.dp)
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_icon_fg),
                                 contentDescription = stringResource(R.string.app_name),
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(1.dp)
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
@@ -597,7 +595,7 @@ fun MediaBrowserScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if ((securityPosture.isRooted || securityPosture.isEmulator) && !securityBannerDismissed) {
+                if (securityPosture.areSensitiveFeaturesRestricted(settings) && !securityBannerDismissed) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SecurityIntegrityBanner(
                             isRooted = securityPosture.isRooted,
@@ -653,7 +651,7 @@ fun MediaBrowserScreen(
                 contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 120.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if ((securityPosture.isRooted || securityPosture.isEmulator) && !securityBannerDismissed) {
+                if (securityPosture.areSensitiveFeaturesRestricted(settings) && !securityBannerDismissed) {
                     item {
                         SecurityIntegrityBanner(
                             isRooted = securityPosture.isRooted,
@@ -981,7 +979,7 @@ private fun SelectionActionDock(
             )
             SelectionActionButton(
                 label = stringResource(R.string.action_move),
-                icon = Icons.Filled.DriveFileMove,
+                icon = Icons.AutoMirrored.Filled.DriveFileMove,
                 enabled = true,
                 onClick = onMove,
                 modifier = Modifier

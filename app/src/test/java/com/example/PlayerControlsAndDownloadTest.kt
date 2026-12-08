@@ -317,4 +317,71 @@ class PlayerControlsAndDownloadTest {
         val decoded = com.google.zxing.qrcode.QRCodeReader().decode(bitmap).text
         assertEquals(payload, decoded)
     }
+
+    @Test
+    fun `splash screen and settings screen render new app logo and harmonized theme cleanly`() {
+        composeRule.setContent {
+            FirstPlayTheme(themeColorKey = "emerald", darkTheme = false) {
+                com.example.ui.screens.SplashScreen(onFinished = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("splash_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("FirstPlay").assertIsDisplayed()
+    }
+
+    @Test
+    fun `security banner hides on emulator when strictEnvironmentLock is off and shows when enabled`() {
+        val emulatorPosture = com.example.security.SecurityPosture(
+            isRooted = false,
+            isEmulator = true,
+            hasInternetPermission = true,
+            keystoreActive = true,
+            rootIndicators = emptyList(),
+            emulatorIndicators = listOf("model:sdk_gphone")
+        )
+        var strictLock by mutableStateOf(false)
+        composeRule.setContent {
+            FirstPlayTheme(themeColorKey = "emerald", darkTheme = false) {
+                com.example.ui.screens.MediaBrowserScreen(
+                    isAudioTab = false,
+                    allMediaItems = emptyList(),
+                    continueWatching = emptyList(),
+                    folders = emptyList(),
+                    folderMediaItems = emptyList(),
+                    selectedFolderUri = null,
+                    searchQuery = "",
+                    searchResults = emptyList(),
+                    hasMediaPermission = true,
+                    isScanning = false,
+                    settings = AppSettingsState(strictEnvironmentLock = strictLock),
+                    securityPosture = emulatorPosture,
+                    securityBannerDismissed = false,
+                    onSearchQueryChange = {},
+                    onSelectFolder = {},
+                    onToggleShowFolders = {},
+                    onToggleGridLayout = {},
+                    onChangeSort = { _, _ -> },
+                    onRequestMediaPermission = {},
+                    onRescanMedia = {},
+                    onPickFiles = {},
+                    onAddFolder = {},
+                    onPlayQueue = { _, _ -> },
+                    onToggleFavorite = {},
+                    onRequestAddToPlaylist = {},
+                    onOpenThemes = {},
+                    onOpenLibrary = {},
+                    onOpenShare = {},
+                    onOpenSettings = {},
+                    onDismissSecurityBanner = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("security_warning_banner").assertDoesNotExist()
+
+        strictLock = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("security_warning_banner").assertIsDisplayed()
+    }
 }

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FirstPlay" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <style name="Theme.FirstPlay" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#2EB364</item>
+        <item name="colorPrimaryDark">#1D8849</item>
+        <item name="colorAccent">#2EB364</item>
+    </style>
 </resources>

@@ -123,6 +123,20 @@ fun SettingsScreen(
                         tint = extColors.headerContent
                     )
                 }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = com.example.ui.theme.SoftFrostSurface,
+                    border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_icon_fg),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.nav_settings),
                     style = MaterialTheme.typography.titleLarge,

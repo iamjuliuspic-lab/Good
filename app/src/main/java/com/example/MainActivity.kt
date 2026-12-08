@@ -492,14 +492,13 @@ private fun FirstPlayRoot(
             kotlinx.coroutines.delay(140L)
             val clipText = runCatching { rootClipboard.getText()?.text.orEmpty() }.getOrDefault("")
             val extractedUrl = MediaDownloadManager.extractFirstPublicUrl(clipText)
-            val shouldTrigger = extractedUrl != null && (
-                onDownloadTab || MediaDownloadManager.isAutoClipboardMediaUrl(extractedUrl)
-            )
-            if (shouldTrigger &&
-                extractedUrl != null &&
+            val autoUrl = extractedUrl?.takeIf {
+                onDownloadTab || MediaDownloadManager.isAutoClipboardMediaUrl(it)
+            }
+            if (autoUrl != null &&
                 inspectionResult == null &&
                 !isInspectingLink &&
-                mainViewModel.claimAutoClipboardUrl(extractedUrl)
+                mainViewModel.claimAutoClipboardUrl(autoUrl)
             ) {
                 if (!onDownloadTab) {
                     navController.navigate(DownloadRoute) {
@@ -508,7 +507,7 @@ private fun FirstPlayRoot(
                         restoreState = true
                     }
                 }
-                mainViewModel.inspectDownloadLink(extractedUrl)
+                mainViewModel.inspectDownloadLink(autoUrl)
             }
         }
     }
@@ -1038,10 +1037,10 @@ private fun FirstPlayRoot(
             if ((onVideoTab || onAudioTab) && selectedMediaIds.isEmpty()) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
+                    color = com.example.ui.theme.SoftFrostSurface,
                     shadowElevation = 10.dp,
                     border = BorderStroke(
-                        2.dp,
+                        1.8.dp,
                         Brush.linearGradient(
                             listOf(extColors.accentPrimary, extColors.accentDark)
                         )
@@ -1075,7 +1074,6 @@ private fun FirstPlayRoot(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(3.dp)
                             .clip(CircleShape)
                     )
                 }

@@ -2,23 +2,23 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Default Luminous Frost White & Vivid Emerald Jewel Palette
-val GreenPrimary = Color(0xFF00A862)
-val GreenPrimaryDark = Color(0xFF007B46)
-val GreenPrimaryLight = Color(0xFF2CE080)
-val GreenContainer = Color(0xFFDDF6EA)
-val GreenOnContainer = Color(0xFF063D24)
+// Default Frosted Mint & 3D Leaf-Emerald Palette (harmonized with app logo)
+val GreenPrimary = Color(0xFF2EB364)
+val GreenPrimaryDark = Color(0xFF1D8849)
+val GreenPrimaryLight = Color(0xFF54C56D)
+val GreenContainer = Color(0xFFE5FCEB)
+val GreenOnContainer = Color(0xFF0A3A1E)
 
-val MintSurface = Color(0xFFF3F8F5)
+val MintSurface = Color(0xFFF3FDF6)
 val PureWhite = Color(0xFFFFFFFF)
-val SoftFrostSurface = Color(0xFFEFF6F2)
-val GlassWhiteOverlay = Color(0xD6FFFFFF)
-val GlassBorderLight = Color(0x66B8D4C4)
+val SoftFrostSurface = Color(0xFFEDFEF1)
+val GlassWhiteOverlay = Color(0xD8FFFFFF)
+val GlassBorderLight = Color(0x70A9DFB9)
 
-val InkPrimary = Color(0xFF0E1B14)
-val InkSecondary = Color(0xFF44584D)
-val InkMuted = Color(0xFF72877B)
-val OutlineSubtle = Color(0xFFD5E4DB)
+val InkPrimary = Color(0xFF0E1B13)
+val InkSecondary = Color(0xFF42594B)
+val InkMuted = Color(0xFF708779)
+val OutlineSubtle = Color(0xFFCDE9D6)
 
 val WarningAmber = Color(0xFFB45309)
 val WarningAmberContainer = Color(0xFFFEF3C7)
@@ -26,12 +26,12 @@ val DangerRed = Color(0xFFD32F2F)
 val DangerRedContainer = Color(0xFFFFEBEE)
 
 // Unified Dark Obsidian & Frosted Emerald Surfaces
-val DarkBg = Color(0xFF090F0C)
-val DarkSurface = Color(0xFF111916)
-val DarkSurfaceElevated = Color(0xFF1A2520)
-val DarkOutline = Color(0xFF2A3B33)
-val DarkInkPrimary = Color(0xFFF2F7F4)
-val DarkInkSecondary = Color(0xFFA7BCB0)
+val DarkBg = Color(0xFF0A110D)
+val DarkSurface = Color(0xFF111C16)
+val DarkSurfaceElevated = Color(0xFF192820)
+val DarkOutline = Color(0xFF2B4134)
+val DarkInkPrimary = Color(0xFFF1F8F3)
+val DarkInkSecondary = Color(0xFFA6C0B0)
 
 // Player Theater Glass Surfaces
 val TheaterBlack = Color(0xFF060A08)
@@ -51,7 +51,7 @@ data class FirstPlayColorPreset(
 
 object FirstPlayThemeCatalog {
     val presets: List<FirstPlayColorPreset> = listOf(
-        FirstPlayColorPreset("emerald", "Emerald", Color(0xFF00A862), Color(0xFF007B46), Color(0xFFDDF6EA), Color(0xFFE8F8F0), Color(0xFF13221B), Color(0xFF2CE080)),
+        FirstPlayColorPreset("emerald", "Emerald", Color(0xFF2EB364), Color(0xFF1D8849), Color(0xFFE5FCEB), Color(0xFFEDFEF1), Color(0xFF13251B), Color(0xFF54C56D)),
         FirstPlayColorPreset("mint", "Mint", Color(0xFF00897B), Color(0xFF00695C), Color(0xFFD8F3EE), Color(0xFFE0F2F1), Color(0xFF152422), Color(0xFF4DB6AC)),
         FirstPlayColorPreset("forest", "Forest", Color(0xFF2E7D32), Color(0xFF1B5E20), Color(0xFFE0F2E1), Color(0xFFE8F5E9), Color(0xFF162417), Color(0xFF66BB6A)),
         FirstPlayColorPreset("lime", "Lime", Color(0xFF689F38), Color(0xFF4B7A23), Color(0xFFEAF5DC), Color(0xFFF1F8E9), Color(0xFF1D2416), Color(0xFFAED581)),

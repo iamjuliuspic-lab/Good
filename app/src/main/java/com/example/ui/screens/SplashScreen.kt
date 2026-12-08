@@ -80,15 +80,18 @@ fun SplashScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 12.dp,
+                color = com.example.ui.theme.SoftFrostSurface,
+                shadowElevation = 14.dp,
                 border = BorderStroke(
                     1.5.dp,
                     Brush.linearGradient(
-                        listOf(extColors.accentPrimary, extColors.accentDark)
+                        listOf(
+                            extColors.accentPrimary.copy(alpha = 0.55f),
+                            extColors.accentDark.copy(alpha = 0.35f)
+                        )
                     )
                 ),
-                modifier = Modifier.size(116.dp)
+                modifier = Modifier.size(118.dp)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_icon_fg),
