@@ -1,21 +1,22 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.text.format.Formatter
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.view.CameraController
-import androidx.camera.view.LifecycleCameraController
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -37,19 +39,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
@@ -59,6 +67,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -90,26 +99,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.VideoEntity
 import com.example.security.SecureFileShareHelper
+import com.example.security.UriSecurityValidator
 import com.example.sharing.DiscoveredPeer
+import com.example.sharing.ShareNetworkUtils
 import com.example.sharing.ShareSessionState
+import com.example.sharing.ShareableFileItem
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.LocalFirstPlayColors
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.PlanarYUVLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
-import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -121,10 +124,14 @@ fun ShareScreen(
     onAddFiles: (List<Uri>) -> Unit,
     onRemoveFile: (String) -> Unit,
     onClearFiles: () -> Unit,
+    onSelectHostIp: (String) -> Unit,
     onStartHosting: () -> Unit,
+    onStartWebReceivePortal: () -> Unit,
     onStopHosting: () -> Unit,
     onStartDiscovery: () -> Unit,
+    onRefreshDiscovery: () -> Unit,
     onStopDiscovery: () -> Unit,
+    onCancelTransfer: () -> Unit,
     onReceiveQrPayload: (String) -> Unit,
     onReceiveManualPeer: (String, Int, String) -> Unit,
     onPlayMediaUri: (String) -> Unit
@@ -171,6 +178,7 @@ fun ShareScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
+            .imePadding()
             .testTag("share_screen")
     ) {
         Surface(color = extColors.headerContainer, shadowElevation = 2.dp) {
@@ -238,7 +246,6 @@ fun ShareScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Quick Add Actions
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -249,6 +256,7 @@ fun ShareScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(48.dp)
                                 .testTag("share_pick_media_btn")
                         ) {
                             Icon(Icons.Filled.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -260,6 +268,7 @@ fun ShareScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(48.dp)
                                 .testTag("share_pick_any_btn")
                         ) {
                             Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -269,72 +278,30 @@ fun ShareScreen(
                     }
                 }
 
-                // Active Wi-Fi / QR Hosting Card
-                if (shareState.isHosting) {
+                if (shareState.isHosting && !shareState.hostingForReceiveOnly) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = extColors.subtleSurface),
-                            border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(18.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.share_qr_ready_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = extColors.accentDark
-                                )
-                                shareState.qrBitmap?.let { bmp ->
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = Color.White,
-                                        shadowElevation = 2.dp
-                                    ) {
-                                        Image(
-                                            bitmap = bmp.asImageBitmap(),
-                                            contentDescription = stringResource(R.string.share_qr_cd),
-                                            modifier = Modifier
-                                                .size(210.dp)
-                                                .padding(10.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "${shareState.hostIp}:${shareState.hostPort}  •  PIN: ${shareState.pinCode}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = shareState.transferStatusText,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedButton(
-                                    onClick = onStopHosting,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(stringResource(R.string.share_stop_btn))
-                                }
-                            }
-                        }
+                        ActiveHostingQrCard(
+                            shareState = shareState,
+                            title = stringResource(R.string.share_qr_ready_title),
+                            statusText = shareState.sendStatusText,
+                            onSelectHostIp = onSelectHostIp,
+                            onStopHosting = onStopHosting
+                        )
                     }
                 }
 
-                // Selected files header & transfer triggers
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val totalBytes = shareState.selectedFiles.sumOf { it.sizeBytes }
                         Text(
-                            text = stringResource(R.string.share_selected_count, shareState.selectedFiles.size),
+                            text = if (totalBytes > 0L) {
+                                "${stringResource(R.string.share_selected_count, shareState.selectedFiles.size)} • ${Formatter.formatShortFileSize(context, totalBytes)}"
+                            } else {
+                                stringResource(R.string.share_selected_count, shareState.selectedFiles.size)
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
@@ -359,6 +326,7 @@ fun ShareScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("share_start_wifi_btn")
                             ) {
                                 Icon(Icons.Filled.Wifi, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -374,7 +342,9 @@ fun ShareScreen(
                                     )
                                 },
                                 shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
                             ) {
                                 Icon(Icons.Filled.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -384,12 +354,11 @@ fun ShareScreen(
                     }
                 }
 
-                if (!shareState.errorText.isNullOrBlank()) {
+                if (!shareState.sendError.isNullOrBlank()) {
                     item {
-                        Text(
-                            text = shareState.errorText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = DangerRed
+                        ShareErrorBanner(
+                            message = shareState.sendError,
+                            modifier = Modifier.testTag("share_send_error")
                         )
                     }
                 }
@@ -408,7 +377,7 @@ fun ShareScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.InsertDriveFile,
+                                imageVector = fileIconForMime(file.mimeType, file.name),
                                 contentDescription = null,
                                 tint = extColors.accentPrimary
                             )
@@ -435,35 +404,77 @@ fun ShareScreen(
                 }
             }
         } else {
-            // RECEIVE TAB
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("share_receive_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Button(
-                        onClick = {
-                            val granted = ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.CAMERA
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (granted) {
-                                showQrScanner = true
-                            } else {
-                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = extColors.accentPrimary),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .testTag("share_scan_qr_button")
-                    ) {
-                        Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.share_scan_qr_btn), fontWeight = FontWeight.SemiBold)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    showQrScanner = true
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = extColors.accentPrimary),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("share_scan_qr_button")
+                        ) {
+                            Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.share_scan_qr_btn), fontWeight = FontWeight.SemiBold)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                if (shareState.isHosting && shareState.hostingForReceiveOnly) {
+                                    onStopHosting()
+                                } else {
+                                    onStartWebReceivePortal()
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("share_web_drop_button")
+                        ) {
+                            Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (shareState.isHosting && shareState.hostingForReceiveOnly) {
+                                    stringResource(R.string.share_stop_btn)
+                                } else {
+                                    stringResource(R.string.share_web_drop_btn)
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                if (shareState.isHosting && shareState.hostingForReceiveOnly) {
+                    item {
+                        ActiveHostingQrCard(
+                            shareState = shareState,
+                            title = stringResource(R.string.share_web_drop_active),
+                            statusText = shareState.sendStatusText,
+                            onSelectHostIp = onSelectHostIp,
+                            onStopHosting = onStopHosting
+                        )
                     }
                 }
 
@@ -472,46 +483,98 @@ fun ShareScreen(
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = extColors.subtleSurface),
+                            border = BorderStroke(1.dp, extColors.borderSubtle),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = shareState.transferStatusText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = shareState.transferStatusText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val speedStr = ShareNetworkUtils.formatSpeed(shareState.transferSpeedBytesPerSec)
+                                    if (speedStr.isNotEmpty() && shareState.isTransferring) {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = speedStr,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = extColors.accentDark
+                                        )
+                                    }
+                                }
                                 if (shareState.isTransferring) {
                                     LinearProgressIndicator(
                                         progress = { shareState.transferProgress },
                                         color = extColors.accentPrimary,
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val pct = (shareState.transferProgress * 100f).toInt().coerceIn(0, 100)
+                                        val sizeInfo = if (shareState.totalBytes > 0L) {
+                                            "${Formatter.formatShortFileSize(context, shareState.transferredBytes)} / ${Formatter.formatShortFileSize(context, shareState.totalBytes)} ($pct%)"
+                                        } else "$pct%"
+                                        Text(
+                                            text = sizeInfo,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = onCancelTransfer,
+                                            modifier = Modifier.testTag("share_cancel_transfer_btn")
+                                        ) {
+                                            Text(stringResource(R.string.share_cancel_transfer), color = DangerRed)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                if (!shareState.errorText.isNullOrBlank()) {
+                if (!shareState.receiveError.isNullOrBlank()) {
                     item {
-                        Text(
-                            text = shareState.errorText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = DangerRed
+                        ShareErrorBanner(
+                            message = shareState.receiveError,
+                            modifier = Modifier.testTag("share_receive_error")
                         )
                     }
                 }
 
-                // Auto-discovered nearby peers
                 item {
-                    Text(
-                        text = stringResource(R.string.share_nearby_peers_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.share_nearby_peers_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = onRefreshDiscovery,
+                            modifier = Modifier.testTag("share_refresh_discovery_btn")
+                        ) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.share_refresh_scan))
+                        }
+                    }
                 }
 
                 if (shareState.discoveredPeers.isEmpty()) {
@@ -531,7 +594,15 @@ fun ShareScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .clickable { pendingPeer = peer }
+                                .clickable {
+                                    manualIp = peer.host
+                                    manualPort = peer.port.toString()
+                                    if (manualPin.length == 6) {
+                                        onReceiveManualPeer(peer.host, peer.port, manualPin)
+                                    } else {
+                                        pendingPeer = peer
+                                    }
+                                }
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -541,19 +612,28 @@ fun ShareScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(peer.serviceName, fontWeight = FontWeight.SemiBold)
+                                    val sub = buildString {
+                                        append("${peer.host}:${peer.port}")
+                                        if (peer.fileCount > 0) {
+                                            append("  •  ${peer.fileCount} file(s)")
+                                        }
+                                    }
                                     Text(
-                                        "${peer.host}:${peer.port}",
+                                        sub,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(stringResource(R.string.share_connect_btn), color = extColors.accentPrimary)
+                                Text(
+                                    stringResource(R.string.share_connect_btn),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = extColors.accentPrimary
+                                )
                             }
                         }
                     }
                 }
 
-                // Manual IP + Port + PIN connection card
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
@@ -573,7 +653,19 @@ fun ShareScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(
                                     value = manualIp,
-                                    onValueChange = { manualIp = it },
+                                    onValueChange = { typed ->
+                                        val parsed = ShareNetworkUtils.parseShareTarget(typed)
+                                        if (parsed != null) {
+                                            manualIp = parsed.host
+                                            manualPort = parsed.port.toString()
+                                            if (parsed.pin.isNotBlank()) manualPin = parsed.pin
+                                        } else if (typed.contains(':') && typed.substringAfter(':').all { it.isDigit() } && typed.substringAfter(':').isNotEmpty()) {
+                                            manualIp = typed.substringBefore(':').trim()
+                                            manualPort = typed.substringAfter(':').trim()
+                                        } else {
+                                            manualIp = typed
+                                        }
+                                    },
                                     label = { Text(stringResource(R.string.share_ip_label)) },
                                     singleLine = true,
                                     modifier = Modifier.weight(1.4f)
@@ -601,10 +693,13 @@ fun ShareScreen(
                                         manualPin.trim()
                                     )
                                 },
-                                enabled = manualIp.isNotBlank() && manualPort.isNotBlank() && manualPin.isNotBlank(),
+                                enabled = manualIp.isNotBlank() && manualPort.isNotBlank() && manualPin.isNotBlank() && !shareState.isTransferring,
                                 colors = ButtonDefaults.buttonColors(containerColor = extColors.accentPrimary),
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("share_manual_connect_btn")
                             ) {
                                 Text(stringResource(R.string.share_receive_now_btn))
                             }
@@ -620,30 +715,11 @@ fun ShareScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    items(shareState.receivedFiles, key = { it.uriString }) { file ->
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, extColors.borderSubtle),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onPlayMediaUri(file.uriString) }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.InsertDriveFile, contentDescription = null, tint = extColors.accentPrimary)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = file.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
+                    itemsIndexed(shareState.receivedFiles, key = { idx, item -> "${idx}_${item.uriString}" }) { _, file ->
+                        ReceivedFileRowCard(
+                            file = file,
+                            onOpen = { openReceivedFile(context, file, onPlayMediaUri) }
+                        )
                     }
                 }
             }
@@ -653,6 +729,11 @@ fun ShareScreen(
     if (showMediaLibraryPicker) {
         val combined = remember(allVideos, allAudios) { allVideos + allAudios }
         val checkedUris = remember { mutableStateListOf<String>() }
+        var pickerQuery by remember { mutableStateOf("") }
+        val filtered = remember(combined, pickerQuery) {
+            val q = pickerQuery.trim()
+            if (q.isEmpty()) combined else combined.filter { it.title.contains(q, ignoreCase = true) }
+        }
         ModalBottomSheet(
             onDismissRequest = { showMediaLibraryPicker = false },
             containerColor = MaterialTheme.colorScheme.surface
@@ -683,14 +764,23 @@ fun ShareScreen(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.action_done))
+                        Text("${stringResource(R.string.action_done)} (${checkedUris.size})")
                     }
                 }
+                OutlinedTextField(
+                    value = pickerQuery,
+                    onValueChange = { pickerQuery = it },
+                    placeholder = { Text(stringResource(R.string.share_search_media_hint)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 LazyColumn(
                     modifier = Modifier.height(340.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(combined, key = { it.id }) { item ->
+                    items(filtered, key = { it.id }) { item ->
                         val isSelected = item.uriString in checkedUris
                         Row(
                             modifier = Modifier
@@ -719,12 +809,20 @@ fun ShareScreen(
                                 tint = extColors.accentPrimary
                             )
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = item.title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (item.fileSizeBytes > 0L) {
+                                    Text(
+                                        text = Formatter.formatShortFileSize(context, item.fileSizeBytes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -739,17 +837,25 @@ fun ShareScreen(
             onDismissRequest = { pendingPeer = null },
             title = { Text(peer.serviceName) },
             text = {
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { pinInput = it.filter { ch -> ch.isDigit() }.take(6) },
-                    label = { Text(stringResource(R.string.share_pin_label)) },
-                    singleLine = true
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${peer.host}:${peer.port}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = { pinInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                        label = { Text(stringResource(R.string.share_pin_label)) },
+                        singleLine = true
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         pendingPeer = null
+                        manualPin = pinInput
                         onReceiveManualPeer(peer.host, peer.port, pinInput)
                     },
                     enabled = pinInput.length >= 4
@@ -776,111 +882,224 @@ fun ShareScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QrCameraScannerDialog(
-    onQrDetected: (String) -> Unit,
-    onDismiss: () -> Unit
+private fun ActiveHostingQrCard(
+    shareState: ShareSessionState,
+    title: String,
+    statusText: String,
+    onSelectHostIp: (String) -> Unit,
+    onStopHosting: () -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var alreadyHandled by remember { mutableStateOf(false) }
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            analysisExecutor.shutdown()
-        }
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    val extColors = LocalFirstPlayColors.current
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = extColors.subtleSurface),
+        border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
+                .fillMaxWidth()
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            AndroidView(
-                factory = { ctx ->
-                    val previewView = PreviewView(ctx)
-                    val cameraController = LifecycleCameraController(ctx).apply {
-                        setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
-                    }
-                    val qrReader = QRCodeReader()
-                    val decodeHints = mapOf(DecodeHintType.TRY_HARDER to true)
-                    val mainExecutor = ContextCompat.getMainExecutor(ctx)
-                    cameraController.setImageAnalysisAnalyzer(analysisExecutor) { imageProxy ->
-                        try {
-                            if (alreadyHandled) return@setImageAnalysisAnalyzer
-                            val yPlane = imageProxy.planes.firstOrNull() ?: return@setImageAnalysisAnalyzer
-                            val width = imageProxy.width
-                            val height = imageProxy.height
-                            if (width <= 0 || height <= 0) return@setImageAnalysisAnalyzer
-                            val rowStride = yPlane.rowStride
-                            val buffer = yPlane.buffer
-                            val yBytes = ByteArray(width * height)
-                            if (rowStride == width && buffer.remaining() >= yBytes.size) {
-                                buffer.get(yBytes)
-                            } else {
-                                val rowBuf = ByteArray(rowStride)
-                                for (row in 0 until height) {
-                                    val pos = row * rowStride
-                                    if (pos >= buffer.limit()) break
-                                    buffer.position(pos)
-                                    val toRead = minOf(rowStride, buffer.remaining())
-                                    buffer.get(rowBuf, 0, toRead)
-                                    System.arraycopy(rowBuf, 0, yBytes, row * width, minOf(width, toRead))
-                                }
-                            }
-                            val source = PlanarYUVLuminanceSource(yBytes, width, height, 0, 0, width, height, false)
-                            val bitmap = BinaryBitmap(HybridBinarizer(source))
-                            val raw = runCatching { qrReader.decode(bitmap, decodeHints).text }
-                                .also { qrReader.reset() }
-                                .getOrNull()
-                                ?.takeIf { it.startsWith("firstplay://share") }
-                            if (raw != null) {
-                                alreadyHandled = true
-                                mainExecutor.execute { onQrDetected(raw) }
-                            }
-                        } finally {
-                            imageProxy.close()
-                        }
-                    }
-                    cameraController.bindToLifecycle(lifecycleOwner)
-                    previewView.controller = cameraController
-                    previewView
-                },
-                modifier = Modifier.fillMaxSize()
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = extColors.accentDark,
+                textAlign = TextAlign.Center
             )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.statusBarsIgnoringVisibility
-                            .union(WindowInsets.displayCutout)
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.Black.copy(alpha = 0.55f))
+            if (shareState.availableHostIps.size > 1) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_cancel), tint = Color.White)
+                    shareState.availableHostIps.forEach { ip ->
+                        FilterChip(
+                            selected = ip == shareState.hostIp,
+                            onClick = { onSelectHostIp(ip) },
+                            label = { Text(ip) }
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.share_scan_qr_hint),
+            }
+            shareState.qrBitmap?.let { bmp ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
                     color = Color.White,
-                    style = MaterialTheme.typography.titleMedium
+                    shadowElevation = 2.dp
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = stringResource(R.string.share_qr_cd),
+                        modifier = Modifier
+                            .size(210.dp)
+                            .padding(10.dp)
+                    )
+                }
+            }
+            Text(
+                text = "${shareState.hostIp}:${shareState.hostPort}  •  PIN: ${shareState.pinCode}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            if (shareState.webPortalUrl.isNotBlank()) {
+                Text(
+                    text = shareState.webPortalUrl,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = extColors.accentDark,
+                    textAlign = TextAlign.Center
                 )
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        copyTextToClipboard(context, "FirstPlay Link", shareState.webPortalUrl)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.share_copy_link_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(
+                    onClick = {
+                        copyTextToClipboard(context, "FirstPlay PIN", shareState.pinCode)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(0.75f)
+                ) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.share_copy_pin_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(
+                text = stringResource(R.string.share_web_portal_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (statusText.isNotBlank()) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extColors.accentDark,
+                    textAlign = TextAlign.Center
+                )
+            }
+            OutlinedButton(
+                onClick = onStopHosting,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.testTag("share_stop_server_btn")
+            ) {
+                Text(stringResource(R.string.share_stop_btn))
+            }
         }
+    }
+}
+
+@Composable
+private fun ShareErrorBanner(message: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = DangerRed.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.35f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = DangerRed,
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Composable
+private fun ReceivedFileRowCard(
+    file: ShareableFileItem,
+    onOpen: () -> Unit
+) {
+    val context = LocalContext.current
+    val extColors = LocalFirstPlayColors.current
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, extColors.borderSubtle),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(fileIconForMime(file.mimeType, file.name), contentDescription = null, tint = extColors.accentPrimary)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = file.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (file.sizeBytes > 0L) {
+                    Text(
+                        text = Formatter.formatShortFileSize(context, file.sizeBytes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun fileIconForMime(mimeType: String, name: String) = when {
+    mimeType.startsWith("video/", ignoreCase = true) ||
+        name.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "avi", "webm", "mov") ->
+        Icons.Filled.VideoLibrary
+    mimeType.startsWith("audio/", ignoreCase = true) ||
+        name.substringAfterLast('.', "").lowercase() in setOf("mp3", "m4a", "flac", "wav", "aac", "ogg") ->
+        Icons.Filled.LibraryMusic
+    else -> Icons.AutoMirrored.Filled.InsertDriveFile
+}
+
+private fun copyTextToClipboard(context: Context, label: String, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+    Toast.makeText(context, context.getString(R.string.share_copied_toast), Toast.LENGTH_SHORT).show()
+}
+
+private fun openReceivedFile(
+    context: Context,
+    file: ShareableFileItem,
+    onPlayMediaUri: (String) -> Unit
+) {
+    val uri = runCatching { Uri.parse(file.uriString) }.getOrNull() ?: return
+    if (file.mimeType.startsWith("video/", ignoreCase = true) ||
+        file.mimeType.startsWith("audio/", ignoreCase = true) ||
+        UriSecurityValidator.isSupportedMediaUri(context, uri)
+    ) {
+        onPlayMediaUri(file.uriString)
+        return
+    }
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, file.mimeType.ifBlank { "*/*" })
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, file.name))
+    }.onFailure {
+        Toast.makeText(context, context.getString(R.string.share_open_external_error), Toast.LENGTH_SHORT).show()
     }
 }

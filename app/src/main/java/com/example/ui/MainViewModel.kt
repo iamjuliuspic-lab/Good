@@ -355,10 +355,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addShareFiles(uris: List<Uri>) = shareEngine.addFilesFromUris(uris)
     fun removeShareFile(uriString: String) = shareEngine.removeSelectedFile(uriString)
     fun clearShareFiles() = shareEngine.clearSelectedFiles()
-    fun startShareHosting() = shareEngine.startHosting()
+    fun selectShareHostIp(ip: String) = shareEngine.selectHostIp(ip)
+    fun startShareHosting() {
+        shareEngine.startHosting(allowEmptySelection = false) { uris ->
+            repository.importVideoUris(uris)
+        }
+    }
+    fun startWebReceivePortal() {
+        shareEngine.startHosting(allowEmptySelection = true) { uris ->
+            repository.importVideoUris(uris)
+        }
+    }
     fun stopShareHosting() = shareEngine.stopHosting()
     fun startPeerDiscovery() = shareEngine.startDiscovery()
+    fun refreshPeerDiscovery() = shareEngine.refreshDiscovery()
     fun stopPeerDiscovery() = shareEngine.stopDiscovery()
+    fun cancelShareTransfer() = shareEngine.cancelTransfer()
 
     fun receiveFromQr(payload: String) {
         shareEngine.connectAndReceiveFromQrPayload(payload) { uris ->

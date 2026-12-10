@@ -288,4 +288,16 @@
     <string name="share_received_files_title">গৃহীত অফলাইন ফাইল</string>
     <string name="share_pick_vault_title">FirstPlay থেকে মিডিয়া বেছে নিন</string>
     <string name="share_scan_qr_hint">অপর ফোনের FirstPlay QR কোডের দিকে ক্যামেরা ধরুন</string>
+    <string name="share_copy_link_btn">ব্রাউজার লিংক কপি</string>
+    <string name="share_copy_pin_btn">PIN কপি</string>
+    <string name="share_copied_toast">ক্লিপবোর্ডে কপি হয়েছে</string>
+    <string name="share_web_portal_hint">একই Wi-Fi বা হটস্পটে যেকোনো ফোন, ল্যাপটপ বা ব্রাউজারে এই লিংক খুলে ফাইল নামাতে বা পাঠাতে পারবেন।</string>
+    <string name="share_refresh_scan">রিফ্রেশ</string>
+    <string name="share_cancel_transfer">বাতিল করুন</string>
+    <string name="share_web_drop_btn">ব্রাউজার / PC থেকে গ্রহণ করুন</string>
+    <string name="share_web_drop_active">ব্রাউজার রিসিভ পোর্টাল চালু — PC বা অন্য ফোন থেকে ফাইল পাঠাতে নিচের লিংক খুলুন</string>
+    <string name="share_qr_from_gallery">QR ছবি</string>
+    <string name="share_qr_gallery_not_found">বাছাই করা ছবিতে কোনো FirstPlay QR কোড পাওয়া যায়নি</string>
+    <string name="share_search_media_hint">ভিডিও ও অডিও খুঁজুন…</string>
+    <string name="share_open_external_error">এই ফাইলটি খোলার মতো কোনো অ্যাপ পাওয়া যায়নি</string>
 </resources>

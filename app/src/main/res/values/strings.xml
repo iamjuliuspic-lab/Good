@@ -290,4 +290,16 @@
     <string name="share_received_files_title">Received Offline Files</string>
     <string name="share_pick_vault_title">Pick Media from FirstPlay</string>
     <string name="share_scan_qr_hint">Point camera at the sender’s FirstPlay QR code</string>
+    <string name="share_copy_link_btn">Copy Browser Link</string>
+    <string name="share_copy_pin_btn">Copy PIN</string>
+    <string name="share_copied_toast">Copied to clipboard</string>
+    <string name="share_web_portal_hint">Any phone, laptop, or browser on the same Wi-Fi/Hotspot can open this link to download or send files.</string>
+    <string name="share_refresh_scan">Refresh</string>
+    <string name="share_cancel_transfer">Cancel Transfer</string>
+    <string name="share_web_drop_btn">Receive via Browser (PC / iPhone)</string>
+    <string name="share_web_drop_active">Browser Receive Portal Active — open the link on PC/other phone to upload files here</string>
+    <string name="share_qr_from_gallery">QR Image</string>
+    <string name="share_qr_gallery_not_found">No valid FirstPlay QR code found in the selected image</string>
+    <string name="share_search_media_hint">Search videos &amp; audio…</string>
+    <string name="share_open_external_error">No compatible app found to open this file</string>
 </resources>

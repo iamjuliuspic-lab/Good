@@ -288,4 +288,16 @@
     <string name="share_received_files_title">الملفات المستلمة</string>
     <string name="share_pick_vault_title">اختر وسائط من FirstPlay</string>
     <string name="share_scan_qr_hint">وجّه الكاميرا نحو رمز QR الخاص بالمرسل</string>
+    <string name="share_copy_link_btn">نسخ رابط المتصفح</string>
+    <string name="share_copy_pin_btn">نسخ PIN</string>
+    <string name="share_copied_toast">تم النسخ إلى الحافظة</string>
+    <string name="share_web_portal_hint">يمكن لأي هاتف أو حاسوب على نفس شبكة Wi-Fi فتح هذا الرابط لتنزيل الملفات أو إرسالها.</string>
+    <string name="share_refresh_scan">تحديث</string>
+    <string name="share_cancel_transfer">إلغاء النقل</string>
+    <string name="share_web_drop_btn">الاستلام عبر المتصفح (PC / iPhone)</string>
+    <string name="share_web_drop_active">بوابة الاستلام نشطة — افتح الرابط في المتصفح لإرسال الملفات</string>
+    <string name="share_qr_from_gallery">صورة QR</string>
+    <string name="share_qr_gallery_not_found">لم يتم العثور على رمز QR صالح في الصورة</string>
+    <string name="share_search_media_hint">ابحث في الفيديو والصوت…</string>
+    <string name="share_open_external_error">لا يوجد تطبيق متوافق لفتح هذا الملف</string>
 </resources>
