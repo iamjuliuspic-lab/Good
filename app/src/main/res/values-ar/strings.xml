@@ -300,4 +300,14 @@
     <string name="share_qr_gallery_not_found">لم يتم العثور على رمز QR صالح في الصورة</string>
     <string name="share_search_media_hint">ابحث في الفيديو والصوت…</string>
     <string name="share_open_external_error">لا يوجد تطبيق متوافق لفتح هذا الملف</string>
+    <string name="action_share">مشاركة</string>
+    <string name="share_choice_title">مشاركة الوسائط المحددة</string>
+    <string name="share_choice_subtitle">تم تحديد %1$d عنصر</string>
+    <string name="share_choice_other_apps">تطبيقات أخرى (واتساب، بلوتوث…)</string>
+    <string name="share_choice_wifi_qr">مشاركة FirstPlay السريعة (Wi-Fi / QR)</string>
+    <string name="share_clear_history">مسح القائمة</string>
+    <string name="share_remove_item">إزالة</string>
+    <string name="share_nsd_unavailable">ملاحظة: إذا لم تظهر أجهزة، امسح رمز QR أو أدخل IP وPIN يدوياً.</string>
+    <string name="share_no_files_added">تعذرت قراءة الملف المحدد أو مشاركته.</string>
+    <string name="share_empty_selection_error">لم يتم العثور على ملفات قابلة للمشاركة.</string>
 </resources>

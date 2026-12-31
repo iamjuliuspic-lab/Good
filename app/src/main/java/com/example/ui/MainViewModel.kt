@@ -302,6 +302,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _inspectionResult.value = null
     }
 
+    fun clearLinkInspectError() {
+        _linkInspectError.value = null
+    }
+
     fun resolveDetectedWebStreams(sourceUrl: String, title: String, detectedUrls: List<String>) {
         if (detectedUrls.isEmpty()) return
         viewModelScope.launch {
@@ -336,6 +340,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         downloadManager.retryDownload(task) { savedUri ->
             repository.importVideoUris(listOf(savedUri))
             runCatching { repository.scanDeviceMedia() }
+            _uiMessages.tryEmit(app.getString(R.string.download_saved_toast, task.title))
         }
     }
 
@@ -353,8 +358,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addShareFiles(uris: List<Uri>) = shareEngine.addFilesFromUris(uris)
+    fun queueShareFilesFromMedia(items: List<VideoEntity>) {
+        val uris = items.mapNotNull { runCatching { Uri.parse(it.uriString) }.getOrNull() }
+        if (uris.isNotEmpty()) {
+            shareEngine.addFilesFromUris(uris)
+        }
+    }
     fun removeShareFile(uriString: String) = shareEngine.removeSelectedFile(uriString)
     fun clearShareFiles() = shareEngine.clearSelectedFiles()
+    fun removeReceivedShareFile(uriString: String) = shareEngine.removeReceivedFile(uriString)
+    fun clearReceivedShareFiles() = shareEngine.clearReceivedFiles()
     fun selectShareHostIp(ip: String) = shareEngine.selectHostIp(ip)
     fun startShareHosting() {
         shareEngine.startHosting(allowEmptySelection = false) { uris ->

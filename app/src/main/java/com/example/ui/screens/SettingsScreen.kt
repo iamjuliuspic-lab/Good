@@ -70,6 +70,9 @@ import com.example.R
 import com.example.security.AppSettingsState
 import com.example.security.AspectRatioMode
 import com.example.security.SecurityPosture
+import com.example.ui.components.SaasAmbientBackground
+import com.example.ui.components.SaasGlassCard
+import com.example.ui.components.SaasIconBadge
 import com.example.ui.theme.LocalFirstPlayColors
 import com.example.ui.theme.WarningAmber
 
@@ -98,51 +101,59 @@ fun SettingsScreen(
         mutableStateOf(settings.localProfileId)
     }
 
+    SaasAmbientBackground(
+        modifier = modifier.fillMaxSize()
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
     ) {
-        Surface(color = extColors.headerContainer, shadowElevation = 2.dp) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.statusBarsIgnoringVisibility
-                            .union(WindowInsets.displayCutout)
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button")) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                        tint = extColors.headerContent
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = com.example.ui.theme.SoftFrostSurface,
-                    border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.35f)),
-                    modifier = Modifier.size(32.dp)
+        Surface(
+            color = extColors.headerContainer,
+            shadowElevation = if (extColors.isDark) 0.dp else 2.dp
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.statusBarsIgnoringVisibility
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_icon_fg),
-                        contentDescription = stringResource(R.string.app_name),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button")) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = extColors.headerContent
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = extColors.cardSurface,
+                        border = BorderStroke(1.dp, extColors.accentPrimary.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_icon_fg),
+                            contentDescription = stringResource(R.string.app_name),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.nav_settings),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = extColors.headerContent
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.nav_settings),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = extColors.headerContent
-                )
+                HorizontalDivider(color = extColors.borderSubtle.copy(alpha = 0.8f), thickness = 1.dp)
             }
         }
 
@@ -389,6 +400,7 @@ fun SettingsScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -398,31 +410,29 @@ private fun SettingsCard(
     content: @Composable () -> Unit
 ) {
     val extColors = LocalFirstPlayColors.current
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = extColors.subtleSurface),
-        border = BorderStroke(1.dp, extColors.borderSubtle),
+    SaasGlassCard(
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = 18.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = extColors.accentDark,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = extColors.accentDark
-                )
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            content()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SaasIconBadge(
+                icon = icon,
+                tint = extColors.accentPrimary,
+                size = 34.dp,
+                iconSize = 18.dp,
+                shape = RoundedCornerShape(10.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
+        Spacer(modifier = Modifier.height(14.dp))
+        content()
     }
 }
 

@@ -155,16 +155,21 @@ fun ContinueWatchingCard(
 
     Card(
         modifier = modifier
-            .width(208.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .width(214.dp)
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag("continue_card_${video.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = extColors.cardSurface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 3.dp),
         border = BorderStroke(
             1.dp,
-            Brush.verticalGradient(listOf(extColors.glassBorderTop, extColors.borderSubtle))
+            Brush.verticalGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.32f else 1f),
+                    extColors.borderSubtle
+                )
+            )
         )
     ) {
         Column {
@@ -409,22 +414,27 @@ fun MediaGridCard(
     } else {
         BorderStroke(
             1.dp,
-            Brush.verticalGradient(listOf(extColors.glassBorderTop, extColors.borderSubtle))
+            Brush.verticalGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.28f else 1f),
+                    extColors.borderSubtle
+                )
+            )
         )
     }
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 onClick = onPlay,
                 onLongClick = onLongClick
             )
             .testTag("media_grid_${item.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor),
         border = cardBorder,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 2.dp)
     ) {
         Column {
             Box(
@@ -497,10 +507,7 @@ fun MediaGridCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.size(36.dp)
-                ) {
+                IconButton(onClick = onToggleFavorite) {
                     Icon(
                         imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = stringResource(R.string.library_favorite_toggle),
@@ -524,13 +531,21 @@ fun FolderRowCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("folder_row_${folder.displayName}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = extColors.cardSurface),
-        border = BorderStroke(1.dp, extColors.borderSubtle),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.28f else 1f),
+                    extColors.borderSubtle
+                )
+            )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 1.dp)
     ) {
         Row(
             modifier = Modifier
@@ -539,16 +554,17 @@ fun FolderRowCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = extColors.headerContainer,
-                modifier = Modifier.size(48.dp)
+                shape = RoundedCornerShape(13.dp),
+                color = extColors.accentSecondary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, extColors.accentSecondary.copy(alpha = 0.24f)),
+                modifier = Modifier.size(46.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.Folder,
                         contentDescription = stringResource(R.string.cd_folder_icon),
-                        tint = extColors.accentPrimary,
-                        modifier = Modifier.size(26.dp)
+                        tint = extColors.accentSecondary,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -588,13 +604,21 @@ fun FolderGridCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag("folder_grid_${folder.displayName}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = extColors.cardSurface),
-        border = BorderStroke(1.dp, extColors.borderSubtle),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.28f else 1f),
+                    extColors.borderSubtle
+                )
+            )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 1.dp)
     ) {
         Column(
             modifier = Modifier
@@ -603,16 +627,17 @@ fun FolderGridCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = extColors.headerContainer,
-                modifier = Modifier.size(56.dp)
+                shape = RoundedCornerShape(15.dp),
+                color = extColors.accentSecondary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, extColors.accentSecondary.copy(alpha = 0.24f)),
+                modifier = Modifier.size(54.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.Folder,
                         contentDescription = stringResource(R.string.cd_folder_icon),
-                        tint = extColors.accentPrimary,
-                        modifier = Modifier.size(32.dp)
+                        tint = extColors.accentSecondary,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }

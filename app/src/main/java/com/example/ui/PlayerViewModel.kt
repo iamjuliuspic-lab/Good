@@ -462,9 +462,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val id = _uiState.value.currentVideo?.id ?: return
         viewModelScope.launch {
             repository.toggleFavorite(id)
-            val updated = repository.getVideoById(id)
-            if (updated != null) {
-                _uiState.update { it.copy(currentVideo = updated) }
+            refreshVideoMetadata(id)
+        }
+    }
+
+    fun refreshVideoMetadata(id: Long) {
+        viewModelScope.launch {
+            val updated = repository.getVideoById(id) ?: return@launch
+            _uiState.update { state ->
+                state.copy(
+                    currentVideo = if (state.currentVideo?.id == id) updated else state.currentVideo,
+                    queue = state.queue.map { if (it.id == id) updated else it }
+                )
             }
         }
     }

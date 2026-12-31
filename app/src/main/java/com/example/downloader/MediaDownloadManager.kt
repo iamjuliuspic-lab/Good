@@ -33,6 +33,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -162,7 +163,7 @@ class MediaDownloadManager(private val context: Context) {
             val loaded = loadPersistedDownloads()
             if (loaded.isNotEmpty()) {
                 _downloads.update { current ->
-                    if (current.isEmpty()) loaded else current
+                    (current + loaded).distinctBy { it.id }.take(60)
                 }
             }
         }
@@ -1517,7 +1518,7 @@ class MediaDownloadManager(private val context: Context) {
                 var succeeded: Triple<File, String, String>? = null
                 var lastErr: Exception = primaryErr
                 for (candidate in fallbackCandidates) {
-                    if (!scope.isActive) throw CancellationException()
+                    if (!currentCoroutineContext().isActive) throw CancellationException()
                     cleanupTempFiles()
                     updateTask(initialTask.id) {
                         it.copy(
@@ -1541,6 +1542,7 @@ class MediaDownloadManager(private val context: Context) {
             }
 
             val (finalFile, finalMime, finalExt) = resultTriple
+            val finalSize = finalFile.length().coerceAtLeast(0L)
 
             val publishedUri = publishToMediaStoreOrFileProvider(
                 file = finalFile,
@@ -1554,6 +1556,8 @@ class MediaDownloadManager(private val context: Context) {
                 it.copy(
                     status = DownloadItemStatus.COMPLETED,
                     savedUriString = publishedUri.toString(),
+                    downloadedBytes = if (finalSize > 0L) finalSize else it.downloadedBytes,
+                    totalBytes = if (finalSize > 0L) finalSize else it.totalBytes,
                     speedBytesPerSec = 0L
                 )
             }
@@ -1708,8 +1712,12 @@ class MediaDownloadManager(private val context: Context) {
             }.distinct()
         }
 
+        val taskJob = currentCoroutineContext()[Job]
+        val isTaskActive: () -> Boolean = { taskJob?.isActive != false }
+
         var lastError: Exception? = null
         for ((attemptUa, attemptRef, rangeMode) in strategies) {
+            if (!isTaskActive()) throw CancellationException()
             try {
                 runDirectTransferWithResume(
                     taskId = taskId,
@@ -1719,7 +1727,8 @@ class MediaDownloadManager(private val context: Context) {
                     cookieHeader = cookieHeader,
                     estimatedBytes = estimatedBytes,
                     outFile = outFile,
-                    rangeMode = rangeMode
+                    rangeMode = rangeMode,
+                    isTaskActive = isTaskActive
                 )
                 return
             } catch (ce: CancellationException) {
@@ -1740,7 +1749,8 @@ class MediaDownloadManager(private val context: Context) {
         cookieHeader: String?,
         estimatedBytes: Long,
         outFile: File,
-        rangeMode: TransferRangeMode = TransferRangeMode.HEADER_RANGE
+        rangeMode: TransferRangeMode = TransferRangeMode.HEADER_RANGE,
+        isTaskActive: () -> Boolean = { true }
     ) {
         val isGoogleVideo = url.host.orEmpty().contains("googlevideo.com", ignoreCase = true)
         val chunkSize = 2_097_152L // 2 MB chunks prevent GoogleVideo un-ranged 403 throttling
@@ -1752,7 +1762,7 @@ class MediaDownloadManager(private val context: Context) {
         var stagnantAttempts = 0
         var totalChunks = 0
 
-        while (stagnantAttempts < 3 && totalChunks < 4096 && scope.isActive) {
+        while (stagnantAttempts < 3 && totalChunks < 4096 && isTaskActive()) {
             if (expectedTotal > 0L && downloaded >= expectedTotal) break
 
             val rangeEnd = if (expectedTotal > 0L) {
@@ -1841,7 +1851,7 @@ class MediaDownloadManager(private val context: Context) {
                 conn.inputStream.use { input ->
                     FileOutputStream(outFile, appendMode).use { output ->
                         val buffer = ByteArray(64 * 1024)
-                        while (scope.isActive) {
+                        while (isTaskActive()) {
                             val read = input.read(buffer)
                             if (read == -1) break
                             if (read == 0) continue
@@ -1867,6 +1877,9 @@ class MediaDownloadManager(private val context: Context) {
                     }
                 }
 
+                if (!isTaskActive()) {
+                    throw CancellationException()
+                }
                 if (downloaded == 0L || chunkRead == 0L) {
                     throw IllegalStateException("Stream returned 0 bytes (HTTP $code)")
                 }
@@ -1970,7 +1983,7 @@ class MediaDownloadManager(private val context: Context) {
             }
 
             parsed.segments.forEachIndexed { idx, seg ->
-                if (!scope.isActive) throw CancellationException()
+                if (!currentCoroutineContext().isActive) throw CancellationException()
                 val rawBytes = fetchBytesSafeWithRetry(seg.url, refererUrl, userAgent, seg.byteRangeHeader, cookieHeader)
                 val finalBytes = if (aesKeyBytes != null && aesKeyBytes.size == 16) {
                     decryptAes128Segment(rawBytes, aesKeyBytes, seg.sequenceIndex, parsed.keyIv)
@@ -3416,7 +3429,7 @@ class MediaDownloadManager(private val context: Context) {
     ): ByteArray {
         var lastError: Exception? = null
         repeat(maxAttempts.coerceAtLeast(1)) { attempt ->
-            if (!scope.isActive) throw CancellationException()
+            if (!currentCoroutineContext().isActive) throw CancellationException()
             try {
                 val bytes = fetchBytesSafe(urlStr, refererUrl, userAgent, byteRangeHeader, cookieHeader)
                 if (bytes.isEmpty()) {

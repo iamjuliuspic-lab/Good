@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
@@ -68,6 +70,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -93,6 +96,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -111,6 +115,7 @@ import com.example.sharing.DiscoveredPeer
 import com.example.sharing.ShareNetworkUtils
 import com.example.sharing.ShareSessionState
 import com.example.sharing.ShareableFileItem
+import com.example.ui.components.SaasAmbientBackground
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.LocalFirstPlayColors
 
@@ -134,7 +139,9 @@ fun ShareScreen(
     onCancelTransfer: () -> Unit,
     onReceiveQrPayload: (String) -> Unit,
     onReceiveManualPeer: (String, Int, String) -> Unit,
-    onPlayMediaUri: (String) -> Unit
+    onPlayMediaUri: (String) -> Unit,
+    onRemoveReceivedFile: (String) -> Unit = {},
+    onClearReceivedFiles: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val extColors = LocalFirstPlayColors.current
@@ -173,15 +180,21 @@ fun ShareScreen(
         }
     }
 
+    SaasAmbientBackground(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("share_screen")
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
             .imePadding()
-            .testTag("share_screen")
     ) {
-        Surface(color = extColors.headerContainer, shadowElevation = 2.dp) {
+        Surface(
+            color = extColors.headerContainer,
+            shadowElevation = if (extColors.isDark) 0.dp else 2.dp
+        ) {
             Column(
                 modifier = Modifier.windowInsetsPadding(
                     WindowInsets.statusBarsIgnoringVisibility
@@ -212,31 +225,92 @@ fun ShareScreen(
                         Text(
                             text = stringResource(R.string.share_screen_subtitle),
                             style = MaterialTheme.typography.labelSmall,
-                            color = extColors.headerContent.copy(alpha = 0.78f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                PrimaryTabRow(
-                    selectedTabIndex = activeTab,
-                    containerColor = Color.Transparent,
-                    contentColor = extColors.accentPrimary
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = extColors.subtleSurface,
+                    border = BorderStroke(1.dp, extColors.borderSubtle),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 ) {
-                    Tab(
-                        selected = activeTab == 0,
-                        onClick = { activeTab = 0 },
-                        text = { Text(stringResource(R.string.share_tab_send)) },
-                        icon = { Icon(Icons.Filled.FileUpload, contentDescription = null) },
-                        modifier = Modifier.testTag("share_tab_send")
-                    )
-                    Tab(
-                        selected = activeTab == 1,
-                        onClick = { activeTab = 1 },
-                        text = { Text(stringResource(R.string.share_tab_receive)) },
-                        icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
-                        modifier = Modifier.testTag("share_tab_receive")
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val sendSelected = activeTab == 0
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .then(
+                                    if (sendSelected) Modifier.background(
+                                        Brush.horizontalGradient(
+                                            listOf(extColors.accentPrimary, extColors.accentSecondary)
+                                        )
+                                    ) else Modifier
+                                )
+                                .clickable { activeTab = 0 }
+                                .testTag("share_tab_send"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.FileUpload,
+                                contentDescription = null,
+                                tint = if (sendSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.share_tab_send),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (sendSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (sendSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        val recvSelected = activeTab == 1
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .then(
+                                    if (recvSelected) Modifier.background(
+                                        Brush.horizontalGradient(
+                                            listOf(extColors.accentPrimary, extColors.accentSecondary)
+                                        )
+                                    ) else Modifier
+                                )
+                                .clickable { activeTab = 1 }
+                                .testTag("share_tab_receive"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.FileDownload,
+                                contentDescription = null,
+                                tint = if (recvSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.share_tab_receive),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (recvSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (recvSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
+                HorizontalDivider(color = extColors.borderSubtle.copy(alpha = 0.8f), thickness = 1.dp)
             }
         }
 
@@ -579,11 +653,18 @@ fun ShareScreen(
 
                 if (shareState.discoveredPeers.isEmpty()) {
                     item {
-                        Text(
-                            text = stringResource(R.string.share_nearby_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.share_nearby_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = shareState.discoveryNotice ?: stringResource(R.string.share_nsd_unavailable),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                            )
+                        }
                     }
                 } else {
                     items(shareState.discoveredPeers, key = { "${it.host}:${it.port}" }) { peer ->
@@ -709,16 +790,38 @@ fun ShareScreen(
 
                 if (shareState.receivedFiles.isNotEmpty()) {
                     item {
-                        Text(
-                            text = stringResource(R.string.share_received_files_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.share_received_files_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = onClearReceivedFiles,
+                                modifier = Modifier.testTag("share_clear_received_btn")
+                            ) {
+                                Text(stringResource(R.string.share_clear_history))
+                            }
+                        }
                     }
                     itemsIndexed(shareState.receivedFiles, key = { idx, item -> "${idx}_${item.uriString}" }) { _, file ->
                         ReceivedFileRowCard(
                             file = file,
-                            onOpen = { openReceivedFile(context, file, onPlayMediaUri) }
+                            onOpen = { openReceivedFile(context, file, onPlayMediaUri) },
+                            onShare = {
+                                val uri = runCatching { Uri.parse(file.uriString) }.getOrNull() ?: return@ReceivedFileRowCard
+                                val intent = SecureFileShareHelper.buildMultipleFilesShareIntent(context, listOf(uri))
+                                runCatching {
+                                    context.startActivity(
+                                        Intent.createChooser(intent, context.getString(R.string.action_share))
+                                    )
+                                }
+                            },
+                            onRemove = { onRemoveReceivedFile(file.uriString) }
                         )
                     }
                 }
@@ -767,15 +870,42 @@ fun ShareScreen(
                         Text("${stringResource(R.string.action_done)} (${checkedUris.size})")
                     }
                 }
-                OutlinedTextField(
-                    value = pickerQuery,
-                    onValueChange = { pickerQuery = it },
-                    placeholder = { Text(stringResource(R.string.share_search_media_hint)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = pickerQuery,
+                        onValueChange = { pickerQuery = it },
+                        placeholder = { Text(stringResource(R.string.share_search_media_hint)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (filtered.isNotEmpty()) {
+                        val allFilteredSelected = filtered.all { it.uriString in checkedUris }
+                        TextButton(
+                            onClick = {
+                                if (allFilteredSelected) {
+                                    filtered.forEach { checkedUris.remove(it.uriString) }
+                                } else {
+                                    filtered.forEach {
+                                        if (it.uriString !in checkedUris) checkedUris.add(it.uriString)
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (allFilteredSelected) R.string.action_deselect_all
+                                    else R.string.action_select_all
+                                )
+                            )
+                        }
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier.height(340.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -879,6 +1009,7 @@ fun ShareScreen(
             },
             onDismiss = { showQrScanner = false }
         )
+    }
     }
 }
 
@@ -1026,7 +1157,9 @@ private fun ShareErrorBanner(message: String, modifier: Modifier = Modifier) {
 @Composable
 private fun ReceivedFileRowCard(
     file: ShareableFileItem,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+    onRemove: () -> Unit
 ) {
     val context = LocalContext.current
     val extColors = LocalFirstPlayColors.current
@@ -1039,7 +1172,7 @@ private fun ReceivedFileRowCard(
             .clickable(onClick = onOpen)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(fileIconForMime(file.mimeType, file.name), contentDescription = null, tint = extColors.accentPrimary)
@@ -1059,6 +1192,26 @@ private fun ReceivedFileRowCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            IconButton(
+                onClick = onShare,
+                modifier = Modifier.testTag("received_file_share_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Share,
+                    contentDescription = stringResource(R.string.action_share),
+                    tint = extColors.accentPrimary
+                )
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.testTag("received_file_remove_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DeleteOutline,
+                    contentDescription = stringResource(R.string.share_remove_item),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

@@ -16,27 +16,33 @@ data class FirstPlayExtendedColors(
     val headerContent: Color,
     val accentPrimary: Color,
     val accentDark: Color,
+    val accentSecondary: Color,
     val cardSurface: Color,
     val subtleSurface: Color,
     val borderSubtle: Color,
     val glassSurface: Color,
     val glassBorderTop: Color,
     val glassBorderBottom: Color,
+    val ambientPrimaryGlow: Color,
+    val ambientSecondaryGlow: Color,
     val isDark: Boolean
 )
 
 val LocalFirstPlayColors = staticCompositionLocalOf {
     FirstPlayExtendedColors(
-        headerContainer = GreenContainer,
-        headerContent = GreenOnContainer,
+        headerContainer = MintSurface,
+        headerContent = InkPrimary,
         accentPrimary = GreenPrimary,
         accentDark = GreenPrimaryDark,
+        accentSecondary = IndigoAccent,
         cardSurface = PureWhite,
         subtleSurface = SoftFrostSurface,
         borderSubtle = OutlineSubtle,
         glassSurface = GlassWhiteOverlay,
         glassBorderTop = PureWhite,
         glassBorderBottom = GlassBorderLight,
+        ambientPrimaryGlow = Color(0x1410B981),
+        ambientSecondaryGlow = Color(0x144F46E5),
         isDark = false
     )
 }
@@ -56,6 +62,11 @@ fun FirstPlayTheme(
     content: @Composable () -> Unit
 ) {
     val preset = FirstPlayThemeCatalog.find(themeColorKey)
+    val secondaryAccent = if (preset.key == "indigo") {
+        if (darkTheme) GreenPrimaryLight else GreenPrimary
+    } else {
+        if (darkTheme) IndigoAccentLight else IndigoAccent
+    }
 
     val colorScheme = if (darkTheme) {
         darkColorScheme(
@@ -63,12 +74,12 @@ fun FirstPlayTheme(
             onPrimary = DarkBg,
             primaryContainer = preset.darkHeaderBg,
             onPrimaryContainer = DarkInkPrimary,
-            secondary = preset.darkPrimary,
+            secondary = secondaryAccent,
             onSecondary = DarkBg,
             secondaryContainer = DarkSurfaceElevated,
             onSecondaryContainer = DarkInkPrimary,
-            tertiary = preset.primary,
-            onTertiary = PureWhite,
+            tertiary = secondaryAccent,
+            onTertiary = DarkBg,
             background = DarkBg,
             onBackground = DarkInkPrimary,
             surface = DarkSurface,
@@ -78,13 +89,13 @@ fun FirstPlayTheme(
             surfaceContainerLowest = DarkBg,
             surfaceContainerLow = DarkSurface,
             surfaceContainer = DarkSurfaceElevated,
-            surfaceContainerHigh = preset.darkHeaderBg,
+            surfaceContainerHigh = Color(0xFF1E293B),
             outline = DarkOutline,
             outlineVariant = DarkOutline,
-            error = Color(0xFFEF5350),
+            error = Color(0xFFFB7185),
             onError = DarkBg,
-            errorContainer = Color(0xFF3E1818),
-            onErrorContainer = Color(0xFFFFCDD2)
+            errorContainer = Color(0xFF3B121F),
+            onErrorContainer = Color(0xFFFFE4E6)
         )
     } else {
         lightColorScheme(
@@ -92,20 +103,20 @@ fun FirstPlayTheme(
             onPrimary = PureWhite,
             primaryContainer = preset.lightContainer,
             onPrimaryContainer = preset.primaryDark,
-            secondary = preset.primary,
+            secondary = secondaryAccent,
             onSecondary = PureWhite,
-            secondaryContainer = SoftFrostSurface,
+            secondaryContainer = IndigoContainer,
             onSecondaryContainer = InkPrimary,
-            tertiary = preset.primaryDark,
+            tertiary = secondaryAccent,
             onTertiary = PureWhite,
-            background = PureWhite,
+            background = MintSurface,
             onBackground = InkPrimary,
             surface = PureWhite,
             onSurface = InkPrimary,
-            surfaceVariant = MintSurface,
+            surfaceVariant = SoftFrostSurface,
             onSurfaceVariant = InkSecondary,
             surfaceContainerLowest = PureWhite,
-            surfaceContainerLow = PureWhite,
+            surfaceContainerLow = MintSurface,
             surfaceContainer = SoftFrostSurface,
             surfaceContainerHigh = preset.lightHeaderBg,
             outline = OutlineSubtle,
@@ -119,30 +130,36 @@ fun FirstPlayTheme(
 
     val extended = if (darkTheme) {
         FirstPlayExtendedColors(
-            headerContainer = preset.darkHeaderBg,
+            headerContainer = Color(0xD90F172A),
             headerContent = DarkInkPrimary,
             accentPrimary = preset.darkPrimary,
             accentDark = preset.darkPrimary,
-            cardSurface = DarkSurface,
-            subtleSurface = DarkSurfaceElevated,
+            accentSecondary = secondaryAccent,
+            cardSurface = Color(0xCC0F172A),
+            subtleSurface = Color(0xE6162033),
             borderSubtle = DarkOutline,
-            glassSurface = Color(0xC2131D19),
-            glassBorderTop = Color(0x42FFFFFF),
-            glassBorderBottom = Color(0x18FFFFFF),
+            glassSurface = Color(0xC911192A),
+            glassBorderTop = Color(0x40FFFFFF),
+            glassBorderBottom = Color(0x1864748B),
+            ambientPrimaryGlow = preset.darkPrimary.copy(alpha = 0.14f),
+            ambientSecondaryGlow = secondaryAccent.copy(alpha = 0.14f),
             isDark = true
         )
     } else {
         FirstPlayExtendedColors(
-            headerContainer = preset.lightHeaderBg,
-            headerContent = preset.primaryDark,
+            headerContainer = Color(0xE8F8FAFC),
+            headerContent = InkPrimary,
             accentPrimary = preset.primary,
             accentDark = preset.primaryDark,
+            accentSecondary = secondaryAccent,
             cardSurface = PureWhite,
-            subtleSurface = SoftFrostSurface,
+            subtleSurface = Color(0xFFF8FAFC),
             borderSubtle = OutlineSubtle,
-            glassSurface = Color(0xDCFFFFFF),
+            glassSurface = Color(0xE6FFFFFF),
             glassBorderTop = Color(0xFFFFFFFF),
-            glassBorderBottom = Color(0x70B4CFC0),
+            glassBorderBottom = Color(0x99CBD5E1),
+            ambientPrimaryGlow = preset.primary.copy(alpha = 0.08f),
+            ambientSecondaryGlow = secondaryAccent.copy(alpha = 0.07f),
             isDark = false
         )
     }

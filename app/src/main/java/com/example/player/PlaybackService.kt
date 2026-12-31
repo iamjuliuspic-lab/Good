@@ -14,6 +14,13 @@ import androidx.media3.session.MediaSessionService
 import com.example.GreenPlayApplication
 import com.example.MainActivity
 import com.example.security.SecurePreferencesManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Internal-only Media3 playback service supporting hardware-accelerated decoding,
@@ -23,6 +30,7 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private lateinit var securePrefs: SecurePreferencesManager
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -43,6 +51,16 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+
+        player.pauseAtEndOfMediaItems = !securePrefs.settingsState.value.autoPlayNext
+        serviceScope.launch {
+            securePrefs.settingsState
+                .map { !it.autoPlayNext }
+                .distinctUntilChanged()
+                .collect { pauseAtEnd ->
+                    player.pauseAtEndOfMediaItems = pauseAtEnd
+                }
+        }
 
         PlaybackAudioBridge.attachPlayer(player, player.audioSessionId)
         player.addListener(object : Player.Listener {
@@ -80,6 +98,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         PlaybackAudioBridge.attachPlayer(null, 0)
         mediaSession?.run {
             player.release()

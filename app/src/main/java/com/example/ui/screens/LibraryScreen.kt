@@ -72,6 +72,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.PlaylistWithVideos
 import com.example.data.VideoEntity
+import androidx.compose.material3.HorizontalDivider
+import com.example.ui.components.SaasAmbientBackground
+import com.example.ui.components.SaasBentoStatTile
 import com.example.ui.components.VideoListRowCard
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.DangerRed
@@ -108,43 +111,83 @@ fun LibraryScreen(
         stringResource(R.string.library_tab_history)
     )
 
+    SaasAmbientBackground(
+        modifier = modifier.fillMaxSize()
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility.only(WindowInsetsSides.Bottom))
     ) {
-        Surface(color = extColors.headerContainer, shadowElevation = 2.dp) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.statusBarsIgnoringVisibility
-                            .union(WindowInsets.displayCutout)
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("library_back_button")) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                        tint = extColors.headerContent
+        Surface(
+            color = extColors.headerContainer,
+            shadowElevation = if (extColors.isDark) 0.dp else 2.dp
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.statusBarsIgnoringVisibility
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("library_back_button")) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = extColors.headerContent
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.menu_library_vault),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = extColors.headerContent
                     )
                 }
-                Text(
-                    text = stringResource(R.string.menu_library_vault),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = extColors.headerContent
-                )
+                HorizontalDivider(color = extColors.borderSubtle.copy(alpha = 0.8f), thickness = 1.dp)
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SaasBentoStatTile(
+                label = stringResource(R.string.library_tab_favorites),
+                value = favorites.size.toString(),
+                icon = Icons.Filled.Favorite,
+                accentColor = extColors.accentPrimary,
+                onClick = { selectedTab = 0 },
+                modifier = Modifier.weight(1f)
+            )
+            SaasBentoStatTile(
+                label = stringResource(R.string.library_tab_playlists),
+                value = playlists.size.toString(),
+                icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                accentColor = extColors.accentSecondary,
+                onClick = { selectedTab = 1 },
+                modifier = Modifier.weight(1f)
+            )
+            SaasBentoStatTile(
+                label = stringResource(R.string.library_tab_history),
+                value = history.size.toString(),
+                icon = Icons.Filled.History,
+                accentColor = extColors.accentPrimary,
+                onClick = { selectedTab = 2 },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         PrimaryTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = extColors.cardSurface,
             contentColor = extColors.accentPrimary
         ) {
             tabs.forEachIndexed { idx, title ->
@@ -411,6 +454,7 @@ fun LibraryScreen(
                 }
             }
         )
+    }
     }
 }
 

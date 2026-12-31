@@ -302,4 +302,14 @@
     <string name="share_qr_gallery_not_found">No valid FirstPlay QR code found in the selected image</string>
     <string name="share_search_media_hint">Search videos &amp; audio…</string>
     <string name="share_open_external_error">No compatible app found to open this file</string>
+    <string name="action_share">Share</string>
+    <string name="share_choice_title">Share Selected Media</string>
+    <string name="share_choice_subtitle">%1$d item(s) selected</string>
+    <string name="share_choice_other_apps">Other Apps (WhatsApp, BT, Quick Share…)</string>
+    <string name="share_choice_wifi_qr">FirstPlay Fast Share (Wi-Fi / QR)</string>
+    <string name="share_clear_history">Clear List</string>
+    <string name="share_remove_item">Remove</string>
+    <string name="share_nsd_unavailable">Tip: If no devices appear, scan the QR code or enter Host IP &amp; PIN manually.</string>
+    <string name="share_no_files_added">Selected file could not be read or shared.</string>
+    <string name="share_empty_selection_error">No shareable files found in your selection.</string>
 </resources>

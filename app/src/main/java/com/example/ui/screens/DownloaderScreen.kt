@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
@@ -76,6 +77,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -108,6 +110,9 @@ import com.example.downloader.DownloadItemStatus
 import com.example.downloader.DownloadTaskItem
 import com.example.downloader.LinkInspectionResult
 import com.example.downloader.MediaDownloadManager
+import com.example.ui.components.SaasAmbientBackground
+import com.example.ui.components.SaasBentoStatTile
+import com.example.ui.components.SaasIconBadge
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.LocalFirstPlayColors
 import com.example.ui.theme.WarningAmber
@@ -129,6 +134,8 @@ fun DownloaderScreen(
     onRetryDownload: (DownloadTaskItem) -> Unit,
     onRemoveDownload: (String) -> Unit,
     onPlayDownloaded: (String) -> Unit,
+    onClearInspectError: () -> Unit = {},
+    onShareDownloaded: (DownloadTaskItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -151,16 +158,16 @@ fun DownloaderScreen(
         else -> downloads
     }
 
-    Column(
+    SaasAmbientBackground(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .testTag("downloader_screen")
     ) {
-        // Luminous Translucent Gradient Header Bar
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Glassmorphic SaaS Topbar
         Surface(
             color = extColors.headerContainer,
-            shadowElevation = 4.dp,
+            shadowElevation = if (extColors.isDark) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -169,7 +176,7 @@ fun DownloaderScreen(
                         Brush.verticalGradient(
                             colors = listOf(
                                 extColors.headerContainer,
-                                extColors.headerContainer.copy(alpha = 0.88f)
+                                extColors.headerContainer.copy(alpha = 0.90f)
                             )
                         )
                     )
@@ -178,22 +185,18 @@ fun DownloaderScreen(
                             .union(WindowInsets.displayCutout)
                             .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                     )
-                    .padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = extColors.accentPrimary.copy(alpha = 0.16f),
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.Download,
-                                contentDescription = null,
-                                tint = extColors.headerContent
-                            )
-                        }
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                ) {
+                    SaasIconBadge(
+                        icon = Icons.Filled.Download,
+                        tint = extColors.accentPrimary,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                        shape = RoundedCornerShape(12.dp)
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
@@ -205,24 +208,73 @@ fun DownloaderScreen(
                         Text(
                             text = stringResource(R.string.download_header_subtitle),
                             style = MaterialTheme.typography.labelSmall,
-                            color = extColors.headerContent.copy(alpha = 0.78f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+                HorizontalDivider(color = extColors.borderSubtle.copy(alpha = 0.8f), thickness = 1.dp)
             }
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("downloader_list"),
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Bento KPI Stats Row
+            item {
+                val completeCount = downloads.count { it.status == DownloadItemStatus.COMPLETED }
+                val issueCount = downloads.count {
+                    it.status == DownloadItemStatus.FAILED || it.status == DownloadItemStatus.CANCELED
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SaasBentoStatTile(
+                        label = stringResource(R.string.download_filter_all),
+                        value = downloads.size.toString(),
+                        icon = Icons.Filled.Download,
+                        accentColor = extColors.accentSecondary,
+                        onClick = { activeFilter = 0 },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SaasBentoStatTile(
+                        label = stringResource(R.string.download_filter_complete),
+                        value = completeCount.toString(),
+                        icon = Icons.Filled.CheckCircle,
+                        accentColor = extColors.accentPrimary,
+                        onClick = { activeFilter = 1 },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SaasBentoStatTile(
+                        label = stringResource(R.string.download_filter_failed),
+                        value = issueCount.toString(),
+                        icon = Icons.Filled.ErrorOutline,
+                        accentColor = WarningAmber,
+                        onClick = { activeFilter = 2 },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
             // Link Paste & Inspection Card
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = extColors.subtleSurface),
-                    border = BorderStroke(1.dp, extColors.borderSubtle),
+                    colors = CardDefaults.cardColors(containerColor = extColors.cardSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 2.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.linearGradient(
+                            listOf(
+                                extColors.accentPrimary.copy(alpha = 0.35f),
+                                extColors.accentSecondary.copy(alpha = 0.25f)
+                            )
+                        )
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -363,6 +415,16 @@ fun DownloaderScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
+                            IconButton(
+                                onClick = onClearInspectError,
+                                modifier = Modifier.testTag("download_dismiss_error_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.action_dismiss),
+                                    tint = WarningAmber
+                                )
+                            }
                         }
                     }
                 }
@@ -391,6 +453,7 @@ fun DownloaderScreen(
                                     if (selected) extColors.accentPrimary else extColors.borderSubtle
                                 ),
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable { activeFilter = idx }
                             ) {
@@ -446,11 +509,13 @@ fun DownloaderScreen(
                         onCancel = { onCancelDownload(task.id) },
                         onRetry = { onRetryDownload(task) },
                         onRemove = { onRemoveDownload(task.id) },
-                        onPlay = { task.savedUriString?.let(onPlayDownloaded) }
+                        onPlay = { task.savedUriString?.let(onPlayDownloaded) },
+                        onShare = { onShareDownloaded(task) }
                     )
                 }
             }
         }
+    }
     }
 
     if (inspectionResult != null) {
@@ -881,7 +946,8 @@ private fun DownloadTaskCard(
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    onShare: () -> Unit
 ) {
     val context = LocalContext.current
     val extColors = LocalFirstPlayColors.current
@@ -891,11 +957,17 @@ private fun DownloadTaskCard(
         task.status == DownloadItemStatus.MUXING_AV
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = extColors.cardSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (extColors.isDark) 0.dp else 2.dp),
         border = BorderStroke(
             1.dp,
-            Brush.verticalGradient(listOf(extColors.glassBorderTop, extColors.borderSubtle))
+            Brush.verticalGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.30f else 1f),
+                    extColors.borderSubtle
+                )
+            )
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -955,6 +1027,16 @@ private fun DownloadTaskCard(
 
                 when (task.status) {
                     DownloadItemStatus.COMPLETED -> {
+                        IconButton(
+                            onClick = onShare,
+                            modifier = Modifier.testTag("download_share_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Share,
+                                contentDescription = stringResource(R.string.action_share),
+                                tint = extColors.accentPrimary
+                            )
+                        }
                         IconButton(onClick = onPlay) {
                             Icon(
                                 imageVector = Icons.Filled.PlayArrow,

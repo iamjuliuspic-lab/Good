@@ -76,6 +76,7 @@ data class ShareSessionState(
     val sendStatusText: String = "",
     val sendError: String? = null,
     val receiveError: String? = null,
+    val discoveryNotice: String? = null,
     val receivedFiles: List<ShareableFileItem> = emptyList()
 )
 
@@ -185,7 +186,7 @@ object ShareNetworkUtils {
             val port = uri.getQueryParameter("port")?.toIntOrNull() ?: 0
             val pin = (uri.getQueryParameter("pin") ?: uri.getQueryParameter("token"))
                 .orEmpty()
-                .filter { it.isDigit() || it.isLetterOrDigit() }
+                .filter { it.isLetterOrDigit() }
             val name = uri.getQueryParameter("name")?.takeIf { it.isNotBlank() }
             if (ip.isNotBlank() && port in 1..65535 && isAllowedLocalPeerHost(ip)) {
                 return QrShareTarget(host = ip, port = port, pin = pin, deviceName = name)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -115,6 +117,9 @@ import com.example.ui.components.ContinueWatchingCard
 import com.example.ui.components.FolderGridCard
 import com.example.ui.components.FolderRowCard
 import com.example.ui.components.MediaGridCard
+import com.example.ui.components.SaasAmbientBackground
+import com.example.ui.components.SaasBentoStatTile
+import com.example.ui.components.SaasSectionHeader
 import com.example.ui.components.VideoListRowCard
 import com.example.ui.theme.LocalFirstPlayColors
 import com.example.ui.theme.WarningAmber
@@ -161,6 +166,8 @@ fun MediaBrowserScreen(
     onCopyOrMoveSelected: (Set<Long>, MediaDestination, Boolean) -> Unit = { _, _, _ -> },
     onPickCustomCopyMoveFolder: (Set<Long>, Boolean) -> Unit = { _, _ -> },
     onAddFilesToLibrary: () -> Unit = {},
+    onShareToWifi: (List<VideoEntity>) -> Unit = {},
+    onShareToOtherApps: (List<VideoEntity>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extColors = LocalFirstPlayColors.current
@@ -168,6 +175,7 @@ fun MediaBrowserScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showShareChoiceDialog by remember { mutableStateOf(false) }
     var itemToRename by remember { mutableStateOf<VideoEntity?>(null) }
     var pendingCopyMoveIsMove by remember { mutableStateOf<Boolean?>(null) }
 
@@ -192,24 +200,29 @@ fun MediaBrowserScreen(
         else -> allMediaItems
     }
 
+    val selectedEntities = remember(selectedIds, displayedItems, allMediaItems) {
+        val byId = LinkedHashMap<Long, VideoEntity>()
+        displayedItems.forEach { if (it.id in selectedIds) byId[it.id] = it }
+        allMediaItems.forEach { if (it.id in selectedIds && !byId.containsKey(it.id)) byId[it.id] = it }
+        byId.values.toList()
+    }
+
     val showingFoldersList = settings.showFoldersView &&
         selectedFolderUri == null &&
         searchQuery.isBlank() &&
         folders.isNotEmpty() &&
         !isSelectionMode
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+    SaasAmbientBackground(
+        modifier = modifier.fillMaxSize()
     ) {
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Luminous Translucent Gradient Header Bar
+        // Glassmorphic SaaS Topbar
         Surface(
             color = extColors.headerContainer,
-            shadowElevation = 4.dp,
+            shadowElevation = if (extColors.isDark) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -218,7 +231,7 @@ fun MediaBrowserScreen(
                         Brush.verticalGradient(
                             colors = listOf(
                                 extColors.headerContainer,
-                                extColors.headerContainer.copy(alpha = 0.88f)
+                                extColors.headerContainer.copy(alpha = 0.90f)
                             )
                         )
                     )
@@ -583,6 +596,7 @@ fun MediaBrowserScreen(
                         trackColor = extColors.headerContainer
                     )
                 }
+                HorizontalDivider(color = extColors.borderSubtle.copy(alpha = 0.8f), thickness = 1.dp)
             }
         }
 
@@ -601,6 +615,27 @@ fun MediaBrowserScreen(
                             isRooted = securityPosture.isRooted,
                             onInspectSecurity = onOpenSettings,
                             onDismiss = onDismissSecurityBanner
+                        )
+                    }
+                }
+
+                if (searchQuery.isBlank() && selectedFolderUri == null && !isSelectionMode) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        MediaBentoOverviewRow(
+                            isAudioTab = isAudioTab,
+                            itemCount = allMediaItems.size,
+                            folderCount = folders.size,
+                            onOpenLibrary = onOpenLibrary,
+                            onOpenShare = onOpenShare
+                        )
+                    }
+                }
+
+                if (!isAudioTab && continueWatching.isNotEmpty() && searchQuery.isBlank() && selectedFolderUri == null && !isSelectionMode) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ContinueWatchingStrip(
+                            continueWatching = continueWatching,
+                            onPlayQueue = onPlayQueue
                         )
                     }
                 }
@@ -661,6 +696,27 @@ fun MediaBrowserScreen(
                     }
                 }
 
+                if (searchQuery.isBlank() && selectedFolderUri == null && !isSelectionMode) {
+                    item {
+                        MediaBentoOverviewRow(
+                            isAudioTab = isAudioTab,
+                            itemCount = allMediaItems.size,
+                            folderCount = folders.size,
+                            onOpenLibrary = onOpenLibrary,
+                            onOpenShare = onOpenShare
+                        )
+                    }
+                }
+
+                if (!isAudioTab && continueWatching.isNotEmpty() && searchQuery.isBlank() && selectedFolderUri == null && !isSelectionMode) {
+                    item {
+                        ContinueWatchingStrip(
+                            continueWatching = continueWatching,
+                            onPlayQueue = onPlayQueue
+                        )
+                    }
+                }
+
                 if (allMediaItems.isEmpty() && folders.isEmpty()) {
                     item {
                         EmptyOrPermissionCard(
@@ -715,6 +771,7 @@ fun MediaBrowserScreen(
 
             SelectionActionDock(
                 canRename = singleSelectedItem != null,
+                onShare = { showShareChoiceDialog = true },
                 onRename = { if (singleSelectedItem != null) itemToRename = singleSelectedItem },
                 onCopy = { pendingCopyMoveIsMove = false },
                 onMove = { pendingCopyMoveIsMove = true },
@@ -722,9 +779,24 @@ fun MediaBrowserScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
             )
         }
+    }
+
+    if (showShareChoiceDialog && selectedEntities.isNotEmpty()) {
+        ShareChoiceDialog(
+            count = selectedEntities.size,
+            onShareOtherApps = {
+                showShareChoiceDialog = false
+                onShareToOtherApps(selectedEntities)
+            },
+            onShareWifiQr = {
+                showShareChoiceDialog = false
+                onShareToWifi(selectedEntities)
+            },
+            onDismiss = { showShareChoiceDialog = false }
+        )
     }
 
     if (showDeleteDialog && selectedIds.isNotEmpty()) {
@@ -772,15 +844,57 @@ fun MediaBrowserScreen(
 }
 
 @Composable
+private fun MediaBentoOverviewRow(
+    isAudioTab: Boolean,
+    itemCount: Int,
+    folderCount: Int,
+    onOpenLibrary: () -> Unit,
+    onOpenShare: () -> Unit
+) {
+    val extColors = LocalFirstPlayColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("media_bento_overview"),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        SaasBentoStatTile(
+            label = stringResource(if (isAudioTab) R.string.tab_audio else R.string.tab_video),
+            value = itemCount.toString(),
+            icon = if (isAudioTab) Icons.Filled.LibraryMusic else Icons.Filled.VideoFile,
+            accentColor = extColors.accentPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        SaasBentoStatTile(
+            label = stringResource(R.string.menu_library_vault),
+            value = folderCount.toString(),
+            icon = Icons.Filled.Folder,
+            accentColor = extColors.accentSecondary,
+            onClick = onOpenLibrary,
+            modifier = Modifier.weight(1f)
+        )
+        SaasBentoStatTile(
+            label = stringResource(R.string.action_share),
+            value = "QR",
+            icon = Icons.Filled.WifiTethering,
+            accentColor = extColors.accentPrimary,
+            onClick = onOpenShare,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
 private fun ContinueWatchingStrip(
     continueWatching: List<VideoEntity>,
     onPlayQueue: (List<VideoEntity>, Int) -> Unit
 ) {
+    val extColors = LocalFirstPlayColors.current
     Column {
-        Text(
-            text = stringResource(R.string.home_continue_watching),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+        SaasSectionHeader(
+            title = stringResource(R.string.home_continue_watching),
+            badgeText = "${continueWatching.size}",
+            badgeColor = extColors.accentSecondary
         )
         Spacer(modifier = Modifier.height(10.dp))
         LazyRow(
@@ -932,6 +1046,7 @@ private fun EmptySearchOrFolderMessage(searchQuery: String, isAudioTab: Boolean)
 @Composable
 private fun SelectionActionDock(
     canRename: Boolean,
+    onShare: () -> Unit,
     onRename: () -> Unit,
     onCopy: () -> Unit,
     onMove: () -> Unit,
@@ -942,23 +1057,38 @@ private fun SelectionActionDock(
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = extColors.glassSurface,
-        shadowElevation = 12.dp,
+        shadowElevation = if (extColors.isDark) 0.dp else 14.dp,
         border = BorderStroke(
             1.2.dp,
-            Brush.verticalGradient(listOf(extColors.glassBorderTop, extColors.glassBorderBottom))
+            Brush.linearGradient(
+                listOf(
+                    extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.36f else 1f),
+                    extColors.accentPrimary.copy(alpha = 0.28f),
+                    extColors.accentSecondary.copy(alpha = 0.28f)
+                )
+            )
         ),
         modifier = modifier
-            .widthIn(max = 560.dp)
+            .widthIn(max = 580.dp)
             .fillMaxWidth()
             .testTag("selection_action_bar")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            SelectionActionButton(
+                label = stringResource(R.string.action_share),
+                icon = Icons.Filled.Share,
+                enabled = true,
+                onClick = onShare,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("selection_action_share")
+            )
             SelectionActionButton(
                 label = stringResource(R.string.action_rename),
                 icon = Icons.Filled.DriveFileRenameOutline,
@@ -1017,16 +1147,18 @@ private fun SelectionActionButton(
     }
     Column(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = tint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(21.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
@@ -1038,6 +1170,75 @@ private fun SelectionActionButton(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun ShareChoiceDialog(
+    count: Int,
+    onShareOtherApps: () -> Unit,
+    onShareWifiQr: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val extColors = LocalFirstPlayColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.share_choice_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.share_choice_subtitle, count),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onShareOtherApps,
+                    colors = ButtonDefaults.buttonColors(containerColor = extColors.accentPrimary),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("share_choice_other_apps_btn")
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.share_choice_other_apps),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                OutlinedButton(
+                    onClick = onShareWifiQr,
+                    border = BorderStroke(1.dp, extColors.accentPrimary),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("share_choice_wifi_qr_btn")
+                ) {
+                    Icon(
+                        Icons.Filled.WifiTethering,
+                        contentDescription = null,
+                        tint = extColors.accentPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.share_choice_wifi_qr),
+                        color = extColors.accentPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

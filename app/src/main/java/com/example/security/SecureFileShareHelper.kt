@@ -74,4 +74,23 @@ object SecureFileShareHelper {
             }
         }
     }
+
+    fun buildSafeMediaShareIntent(context: Context, uris: List<Uri>): Intent? {
+        val filesRoot = runCatching { context.filesDir.canonicalPath + File.separator }.getOrNull()
+        val resolved = ArrayList<Uri>()
+        uris.forEach { uri ->
+            when {
+                UriSecurityValidator.isSafeContentUri(uri) -> resolved.add(uri)
+                uri.scheme.equals("file", ignoreCase = true) && filesRoot != null -> {
+                    val path = uri.path ?: return@forEach
+                    val candidate = runCatching { File(path).canonicalFile }.getOrNull() ?: return@forEach
+                    if (candidate.exists() && candidate.path.startsWith(filesRoot)) {
+                        runCatching { getFileProviderUri(context, candidate) }.getOrNull()?.let { resolved.add(it) }
+                    }
+                }
+            }
+        }
+        if (resolved.isEmpty()) return null
+        return buildMultipleFilesShareIntent(context, resolved)
+    }
 }

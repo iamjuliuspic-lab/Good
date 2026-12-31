@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -34,10 +35,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
@@ -684,32 +687,70 @@ private fun FirstPlayRoot(
                 .padding(innerPadding)
         ) {
             if (onMainTabRoute && useNavigationRail) {
-                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    mainTabs.forEach { (route, labelRes, icons) ->
-                        val selected = backStackEntry?.destination?.hasRoute(route::class) == true
-                        NavigationRailItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(route) {
-                                    popUpTo(VideoRoute) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) icons.first else icons.second,
-                                    contentDescription = stringResource(labelRes)
+                Surface(
+                    color = extColors.headerContainer,
+                    border = BorderStroke(1.dp, extColors.borderSubtle),
+                    modifier = Modifier.width(84.dp)
+                ) {
+                    NavigationRail(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        header = {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = extColors.cardSurface,
+                                border = BorderStroke(
+                                    1.2.dp,
+                                    Brush.linearGradient(
+                                        listOf(extColors.accentPrimary.copy(alpha = 0.65f), extColors.accentSecondary.copy(alpha = 0.45f))
+                                    )
+                                ),
+                                modifier = Modifier
+                                    .padding(top = 12.dp, bottom = 14.dp)
+                                    .size(42.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_icon_fg),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                            },
-                            label = { Text(stringResource(labelRes)) },
-                            colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = extColors.headerContent,
-                                selectedTextColor = extColors.accentDark,
-                                indicatorColor = extColors.headerContainer
-                            ),
-                            modifier = Modifier.testTag("nav_${labelRes}")
-                        )
+                            }
+                        }
+                    ) {
+                        mainTabs.forEach { (route, labelRes, icons) ->
+                            val selected = backStackEntry?.destination?.hasRoute(route::class) == true
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(route) {
+                                        popUpTo(VideoRoute) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) icons.first else icons.second,
+                                        contentDescription = stringResource(labelRes)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = extColors.accentPrimary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = extColors.accentPrimary.copy(alpha = 0.14f)
+                                ),
+                                modifier = Modifier.testTag("nav_${labelRes}")
+                            )
+                        }
                     }
                 }
             }
@@ -780,7 +821,28 @@ private fun FirstPlayRoot(
                             pendingCopyMoveTarget = ids to isMove
                             copyMoveFolderLauncher.launch(null)
                         },
-                        onAddFilesToLibrary = launchAddMediaToLibrary
+                        onAddFilesToLibrary = launchAddMediaToLibrary,
+                        onShareToWifi = { items ->
+                            selectedMediaIds = emptySet()
+                            mainViewModel.queueShareFilesFromMedia(items)
+                            navController.navigate(ShareRoute)
+                        },
+                        onShareToOtherApps = { items ->
+                            val uris = items.mapNotNull { runCatching { Uri.parse(it.uriString) }.getOrNull() }
+                            val intent = SecureFileShareHelper.buildSafeMediaShareIntent(context, uris)
+                            if (intent == null) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_empty_selection_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                selectedMediaIds = emptySet()
+                                context.startActivity(
+                                    Intent.createChooser(intent, context.getString(R.string.action_share))
+                                )
+                            }
+                        }
                     )
                 }
 
@@ -836,7 +898,28 @@ private fun FirstPlayRoot(
                             pendingCopyMoveTarget = ids to isMove
                             copyMoveFolderLauncher.launch(null)
                         },
-                        onAddFilesToLibrary = launchAddMediaToLibrary
+                        onAddFilesToLibrary = launchAddMediaToLibrary,
+                        onShareToWifi = { items ->
+                            selectedMediaIds = emptySet()
+                            mainViewModel.queueShareFilesFromMedia(items)
+                            navController.navigate(ShareRoute)
+                        },
+                        onShareToOtherApps = { items ->
+                            val uris = items.mapNotNull { runCatching { Uri.parse(it.uriString) }.getOrNull() }
+                            val intent = SecureFileShareHelper.buildSafeMediaShareIntent(context, uris)
+                            if (intent == null) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_empty_selection_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                selectedMediaIds = emptySet()
+                                context.startActivity(
+                                    Intent.createChooser(intent, context.getString(R.string.action_share))
+                                )
+                            }
+                        }
                     )
                 }
 
@@ -858,7 +941,23 @@ private fun FirstPlayRoot(
                                 startPlaybackQueue(listOf(item), 0)
                             }
                         },
-                        onResolveDetectedStreams = mainViewModel::resolveDetectedWebStreams
+                        onResolveDetectedStreams = mainViewModel::resolveDetectedWebStreams,
+                        onClearInspectError = mainViewModel::clearLinkInspectError,
+                        onShareDownloaded = { task ->
+                            val uri = task.savedUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                            val intent = uri?.let { SecureFileShareHelper.buildSafeMediaShareIntent(context, listOf(it)) }
+                            if (intent == null) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_empty_selection_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                context.startActivity(
+                                    Intent.createChooser(intent, context.getString(R.string.action_share))
+                                )
+                            }
+                        }
                     )
                 }
 
@@ -885,7 +984,9 @@ private fun FirstPlayRoot(
                             mainViewModel.openDownloadedMedia(uriString) { item ->
                                 startPlaybackQueue(listOf(item), 0)
                             }
-                        }
+                        },
+                        onRemoveReceivedFile = mainViewModel::removeReceivedShareFile,
+                        onClearReceivedFiles = mainViewModel::clearReceivedShareFiles
                     )
                 }
 
@@ -1003,7 +1104,12 @@ private fun FirstPlayRoot(
                         onEnterFloatingOverlay = {
                             showInAppFloatingOverlay = true
                             navController.popBackStack()
-                        }
+                        },
+                        onToggleFavoriteItem = { id ->
+                            mainViewModel.toggleFavorite(id)
+                            playerViewModel.refreshVideoMetadata(id)
+                        },
+                        onRequestAddToPlaylist = { itemPendingPlaylist = it }
                     )
                 }
 
@@ -1032,7 +1138,22 @@ private fun FirstPlayRoot(
                         onJumpToQueueIndex = playerViewModel::jumpToQueueIndex,
                         onToggleEqualizer = playerViewModel::setEqualizerEnabled,
                         onSelectEqPreset = playerViewModel::selectEqualizerPreset,
-                        onSetEqBand = playerViewModel::setEqualizerBandLevel
+                        onSetEqBand = playerViewModel::setEqualizerBandLevel,
+                        onShareCurrent = { track ->
+                            val uri = runCatching { Uri.parse(track.uriString) }.getOrNull()
+                            val intent = uri?.let { SecureFileShareHelper.buildSafeMediaShareIntent(context, listOf(it)) }
+                            if (intent == null) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_empty_selection_error),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                context.startActivity(
+                                    Intent.createChooser(intent, context.getString(R.string.action_share))
+                                )
+                            }
+                        }
                     )
                 }
             }
@@ -1041,12 +1162,12 @@ private fun FirstPlayRoot(
             if ((onVideoTab || onAudioTab) && selectedMediaIds.isEmpty()) {
                 Surface(
                     shape = CircleShape,
-                    color = com.example.ui.theme.SoftFrostSurface,
-                    shadowElevation = 10.dp,
+                    color = extColors.cardSurface,
+                    shadowElevation = if (extColors.isDark) 0.dp else 14.dp,
                     border = BorderStroke(
                         1.8.dp,
                         Brush.linearGradient(
-                            listOf(extColors.accentPrimary, extColors.accentDark)
+                            listOf(extColors.accentPrimary, extColors.accentSecondary)
                         )
                     ),
                     modifier = Modifier
@@ -1056,7 +1177,7 @@ private fun FirstPlayRoot(
                             end = 18.dp,
                             bottom = if (useNavigationRail) 20.dp else 94.dp
                         )
-                        .size(60.dp)
+                        .size(58.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.Button) {
                             val target = lastPlayedMedia
@@ -1169,17 +1290,21 @@ private fun FrostedGlassBottomBar(
 ) {
     val specularBrush = Brush.verticalGradient(
         colors = listOf(
-            extColors.glassSurface.copy(alpha = if (extColors.isDark) 0.86f else 0.94f),
-            extColors.glassSurface.copy(alpha = if (extColors.isDark) 0.74f else 0.80f)
+            extColors.glassSurface.copy(alpha = if (extColors.isDark) 0.92f else 0.96f),
+            extColors.glassSurface.copy(alpha = if (extColors.isDark) 0.80f else 0.86f)
         )
     )
-    val glassBorderBrush = Brush.verticalGradient(
-        colors = listOf(extColors.glassBorderTop, extColors.glassBorderBottom)
+    val glassBorderBrush = Brush.linearGradient(
+        colors = listOf(
+            extColors.glassBorderTop.copy(alpha = if (extColors.isDark) 0.36f else 1f),
+            extColors.accentPrimary.copy(alpha = 0.25f),
+            extColors.accentSecondary.copy(alpha = 0.25f)
+        )
     )
     Surface(
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(26.dp),
         color = extColors.glassSurface,
-        shadowElevation = 12.dp,
+        shadowElevation = if (extColors.isDark) 0.dp else 16.dp,
         border = BorderStroke(1.2.dp, glassBorderBrush),
         modifier = modifier
             .widthIn(max = 520.dp)
@@ -1188,7 +1313,7 @@ private fun FrostedGlassBottomBar(
         Row(
             modifier = Modifier
                 .background(specularBrush)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1197,7 +1322,7 @@ private fun FrostedGlassBottomBar(
                 val pillModifier = if (selected) {
                     Modifier.background(
                         Brush.horizontalGradient(
-                            listOf(extColors.accentPrimary, extColors.accentDark)
+                            listOf(extColors.accentPrimary, extColors.accentSecondary)
                         )
                     )
                 } else {
@@ -1206,16 +1331,16 @@ private fun FrostedGlassBottomBar(
                 val contentTint = if (selected) {
                     androidx.compose.ui.graphics.Color.White
                 } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .then(pillModifier)
                         .clickable(role = Role.Tab) { onSelectRoute(route) }
-                        .padding(vertical = 6.dp, horizontal = 8.dp)
+                        .padding(vertical = 7.dp, horizontal = 8.dp)
                         .testTag("nav_${labelRes}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -1224,12 +1349,13 @@ private fun FrostedGlassBottomBar(
                         imageVector = if (selected) icons.first else icons.second,
                         contentDescription = stringResource(labelRes),
                         tint = contentTint,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(21.dp)
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(labelRes),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = contentTint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1314,7 +1440,7 @@ private fun FloatingOverlayVideoWindow(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onTogglePlayPause) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
@@ -1322,7 +1448,7 @@ private fun FloatingOverlayVideoWindow(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                IconButton(onClick = onExpand, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onExpand) {
                     Icon(
                         imageVector = Icons.Filled.OpenInFull,
                         contentDescription = stringResource(R.string.player_expand_overlay),
@@ -1330,7 +1456,7 @@ private fun FloatingOverlayVideoWindow(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.player_close_overlay),

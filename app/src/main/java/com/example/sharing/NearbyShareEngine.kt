@@ -78,18 +78,43 @@ class NearbyShareEngine(private val context: Context) {
     private val isResolvingNsd = AtomicBoolean(false)
     private var onIncomingMediaCallback: (suspend (List<Uri>) -> Unit)? = null
 
+    private val receivedIndexFile: File by lazy {
+        File(File(context.filesDir, "share").apply { mkdirs() }, "received_index.json")
+    }
+    private val persistLock = Any()
+
     private val _state = MutableStateFlow(ShareSessionState())
     val state: StateFlow<ShareSessionState> = _state.asStateFlow()
+
+    init {
+        scope.launch {
+            val loaded = loadPersistedReceivedFiles()
+            if (loaded.isNotEmpty()) {
+                _state.update { s ->
+                    val merged = (s.receivedFiles + loaded).distinctBy { it.uriString }
+                    s.copy(receivedFiles = merged)
+                }
+            }
+        }
+    }
 
     fun addFilesFromUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
         scope.launch {
             val current = _state.value.selectedFiles.toMutableList()
             val existingUris = current.mapTo(HashSet()) { it.uriString }
+            var addedCount = 0
+            var rejectedCount = 0
             for (uri in uris) {
-                if (!UriSecurityValidator.isSafeContentUri(uri)) continue
+                if (!UriSecurityValidator.isSafeContentUri(uri)) {
+                    rejectedCount++
+                    continue
+                }
                 val key = uri.toString()
-                if (key in existingUris) continue
+                if (key in existingUris) {
+                    addedCount++
+                    continue
+                }
                 val meta = resolveUriMetadata(uri)
                 current += ShareableFileItem(
                     index = current.size,
@@ -99,16 +124,37 @@ class NearbyShareEngine(private val context: Context) {
                     uriString = key
                 )
                 existingUris += key
+                addedCount++
             }
             val reindexed = current.mapIndexed { idx, item -> item.copy(index = idx) }
+            val errorMsg = if (addedCount == 0 && rejectedCount > 0) {
+                context.getString(com.example.R.string.share_no_files_added)
+            } else null
             _state.update {
                 it.copy(
                     selectedFiles = reindexed,
                     hostingForReceiveOnly = false,
-                    sendError = null
+                    sendError = errorMsg
                 )
             }
         }
+    }
+
+    fun removeReceivedFile(uriString: String) {
+        var snapshot: List<ShareableFileItem> = emptyList()
+        _state.update { s ->
+            val updated = s.receivedFiles
+                .filterNot { it.uriString == uriString }
+                .mapIndexed { idx, item -> item.copy(index = idx) }
+            snapshot = updated
+            s.copy(receivedFiles = updated)
+        }
+        scope.launch { persistReceivedFiles(snapshot) }
+    }
+
+    fun clearReceivedFiles() {
+        _state.update { it.copy(receivedFiles = emptyList()) }
+        scope.launch { persistReceivedFiles(emptyList()) }
     }
 
     fun removeSelectedFile(uriString: String) {
@@ -246,7 +292,7 @@ class NearbyShareEngine(private val context: Context) {
 
     fun startDiscovery() {
         stopDiscovery()
-        _state.update { it.copy(isDiscovering = true, receiveError = null) }
+        _state.update { it.copy(isDiscovering = true, receiveError = null, discoveryNotice = null) }
 
         runCatching {
             val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -452,17 +498,24 @@ class NearbyShareEngine(private val context: Context) {
                     "Received ${newlyReceived.size} file(s) safely!"
                 }
 
+                var updatedReceivedSnapshot: List<ShareableFileItem> = emptyList()
                 _state.update { s ->
+                    val merged = (newlyReceived + s.receivedFiles)
+                        .distinctBy { it.uriString }
+                        .take(100)
+                        .mapIndexed { idx, item -> item.copy(index = idx) }
+                    updatedReceivedSnapshot = merged
                     s.copy(
                         isTransferring = false,
                         transferProgress = 1f,
                         transferredBytes = totalBytesAll,
                         transferSpeedBytesPerSec = finalSpeed,
                         transferStatusText = doneMsg,
-                        receivedFiles = newlyReceived + s.receivedFiles,
+                        receivedFiles = merged,
                         receiveError = null
                     )
                 }
+                persistReceivedFiles(updatedReceivedSnapshot)
             } catch (_: CancellationException) {
                 _state.update {
                     it.copy(
@@ -745,12 +798,19 @@ class NearbyShareEngine(private val context: Context) {
             }
         }
         if (createdTargets.isNotEmpty()) {
+            var updatedReceivedSnapshot: List<ShareableFileItem> = emptyList()
             _state.update { s ->
+                val merged = (createdTargets + s.receivedFiles)
+                    .distinctBy { it.uriString }
+                    .take(100)
+                    .mapIndexed { idx, item -> item.copy(index = idx) }
+                updatedReceivedSnapshot = merged
                 s.copy(
-                    receivedFiles = createdTargets + s.receivedFiles,
+                    receivedFiles = merged,
                     sendStatusText = "Received ${createdTargets.size} file(s) from browser"
                 )
             }
+            scope.launch { persistReceivedFiles(updatedReceivedSnapshot) }
         }
         val html = LocalWebPortal.renderUploadSuccessHtml(createdTargets.size, pin)
         writeHtmlResponse(out, 200, "OK", html)
@@ -778,12 +838,24 @@ class NearbyShareEngine(private val context: Context) {
             }
 
             override fun onDiscoveryStopped(serviceType: String) {}
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {}
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                _state.update { s ->
+                    if (s.discoveredPeers.isEmpty()) {
+                        s.copy(discoveryNotice = "Local auto-discovery unavailable (code $errorCode). Use QR scan or manual IP & PIN.")
+                    } else s
+                }
+            }
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
         }
         discoveryListener = listener
         runCatching {
             manager.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+        }.onFailure {
+            _state.update { s ->
+                if (s.discoveredPeers.isEmpty()) {
+                    s.copy(discoveryNotice = "Local auto-discovery unavailable. Use QR scan or manual IP & PIN.")
+                } else s
+            }
         }
     }
 
@@ -1085,12 +1157,38 @@ class NearbyShareEngine(private val context: Context) {
         }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {}
-            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
+            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                _state.update { s ->
+                    if (s.isHosting && s.sendStatusText.startsWith("Ready on")) {
+                        s.copy(sendStatusText = "${s.sendStatusText} • QR & manual IP ready")
+                    } else s
+                }
+            }
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {}
             override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
         }
         regListener = listener
         runCatching { manager.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
+    }
+
+    private fun persistReceivedFiles(items: List<ShareableFileItem>) {
+        synchronized(persistLock) {
+            runCatching {
+                val normalized = items.take(100)
+                receivedIndexFile.writeText(json.encodeToString(normalized))
+            }
+        }
+    }
+
+    private fun loadPersistedReceivedFiles(): List<ShareableFileItem> {
+        return runCatching {
+            if (!receivedIndexFile.exists()) return emptyList()
+            val decoded = json.decodeFromString<List<ShareableFileItem>>(receivedIndexFile.readText())
+            decoded.filter { item ->
+                val uri = runCatching { Uri.parse(item.uriString) }.getOrNull() ?: return@filter false
+                UriSecurityValidator.isSafeContentUri(uri)
+            }.mapIndexed { idx, item -> item.copy(index = idx) }
+        }.getOrDefault(emptyList())
     }
 
     private fun resolveUriMetadata(uri: Uri): Triple<String, String, Long> {

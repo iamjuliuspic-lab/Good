@@ -137,6 +137,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.R
+import com.example.data.VideoEntity
 import com.example.player.EqualizerUiState
 import com.example.player.PictureInPictureHelper
 import com.example.security.AppSettingsState
@@ -207,7 +208,9 @@ fun PlayerScreen(
     onTestVoiceOver: () -> Unit,
     onConfirmOnlineTranslation: () -> Unit,
     onDismissOnlineTranslation: () -> Unit,
-    onEnterFloatingOverlay: () -> Unit = {}
+    onEnterFloatingOverlay: () -> Unit = {},
+    onToggleFavoriteItem: (Long) -> Unit = {},
+    onRequestAddToPlaylist: (VideoEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -1239,8 +1242,8 @@ fun PlayerScreen(
                                 showQueueSheet = false
                                 onJumpToQueueIndex(idx)
                             },
-                            onToggleFavorite = { },
-                            onAddToPlaylist = { }
+                            onToggleFavorite = { onToggleFavoriteItem(item.id) },
+                            onAddToPlaylist = { onRequestAddToPlaylist(item) }
                         )
                     }
                 }

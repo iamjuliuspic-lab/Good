@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -93,6 +94,7 @@ import com.example.player.EqualizerUiState
 import com.example.security.AppSettingsState
 import com.example.ui.PlayerUiState
 import com.example.ui.components.EqualizerBottomSheet
+import com.example.ui.components.SaasAmbientBackground
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.LocalFirstPlayColors
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +122,8 @@ fun AudioPlayerScreen(
     onJumpToQueueIndex: (Int) -> Unit,
     onToggleEqualizer: (Boolean) -> Unit,
     onSelectEqPreset: (Int) -> Unit,
-    onSetEqBand: (Int, Int) -> Unit
+    onSetEqBand: (Int, Int) -> Unit,
+    onShareCurrent: (VideoEntity) -> Unit = {}
 ) {
     val extColors = LocalFirstPlayColors.current
     var showEqualizer by remember { mutableStateOf(false) }
@@ -145,19 +148,15 @@ fun AudioPlayerScreen(
     )
     val effectiveAngle = if (uiState.isPlaying) spinAngle else 0f
 
+    SaasAmbientBackground(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("audio_player_screen")
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        extColors.headerContainer.copy(alpha = 0.65f),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .testTag("audio_player_screen")
     ) {
         // Top Bar
         Row(
@@ -311,6 +310,14 @@ fun AudioPlayerScreen(
                             onClick = {
                                 showMoreMenu = false
                                 onRequestAddToPlaylist(track)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share)) },
+                            leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                            onClick = {
+                                showMoreMenu = false
+                                onShareCurrent(track)
                             }
                         )
                     }
@@ -577,6 +584,7 @@ fun AudioPlayerScreen(
                 }
             }
         )
+    }
     }
 }
 

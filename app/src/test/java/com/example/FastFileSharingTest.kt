@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import com.example.security.SecureFileShareHelper
 import com.example.sharing.DiscoveredPeer
@@ -26,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +44,15 @@ class FastFileSharingTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Before
+    fun resetFileProviderCache() {
+        runCatching {
+            val cacheField = FileProvider::class.java.getDeclaredField("sCache")
+            cacheField.isAccessible = true
+            (cacheField.get(null) as? MutableMap<*, *>)?.clear()
+        }
+    }
 
     @Test
     fun `share network utils validates local lan hotspot hosts and blocks public hosts`() {
